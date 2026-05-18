@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn
+langchain
+langgraph
+transformers
+sentence-transformers
+qdrant-client
+redis
+kafka-python
+torch
