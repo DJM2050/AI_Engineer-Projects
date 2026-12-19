@@ -1,5 +1,7 @@
 # Enterprise AI Operations & Voice Intelligence — Engineering Portfolio
 
+<p align="center"><img src="assets/enterprise-ai-banner.svg" alt="Enterprise AI Operations and Voice Intelligence portfolio banner" width="100%"/></p>
+
 **AI platform architecture · Agent orchestration · Enterprise RAG · Voice pipeline design · MLOps · Observability**
 
 This repository presents an engineering reference portfolio for an enterprise AI operations and voice-intelligence platform. It brings together architecture patterns for agentic workflows, knowledge retrieval, speech interfaces, model serving, observability and governed operations.
