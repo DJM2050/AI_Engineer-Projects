@@ -36,8 +36,7 @@ class PostgresEventStore:
         if not actor_id or not actor_id.strip():
             raise ValueError("authenticated_actor_required")
         payload = json.dumps(event.payload, sort_keys=True)
-        with self._connect() as conn:
-            with conn.transaction():
+        with self._connect() as conn, conn.transaction():
                 conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
                 cur = conn.execute(
                     """INSERT INTO case_events
@@ -70,8 +69,7 @@ class PostgresEventStore:
 
     def list_events(self, tenant_id: str, case_id: str) -> list[CaseEvent]:
         tenant = self._tenant(tenant_id)
-        with self._connect() as conn:
-            with conn.transaction():
+        with self._connect() as conn, conn.transaction():
                 conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
                 rows = conn.execute(
                     """SELECT event_id, case_id, event_type, occurred_at, payload, idempotency_key
