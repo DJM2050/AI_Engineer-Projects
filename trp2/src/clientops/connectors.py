@@ -30,14 +30,15 @@ class MockCRM:
     def upsert_account(self, account_ref: str, fields: dict[str, Any], idempotency_key: str) -> ConnectorReceipt:
         if not account_ref.strip() or not idempotency_key.strip():
             raise ValueError("account_ref_and_idempotency_key_required")
-        command = ("upsert_account", {"account_ref": account_ref, "fields": fields})
+        normalized_fields = dict(fields)
+        command = ("upsert_account", {"account_ref": account_ref, "fields": normalized_fields})
         previous = self.commands.get(idempotency_key)
         if previous is not None and previous != command:
             raise ValueError("connector_idempotency_key_reused")
         if previous is not None:
             return ConnectorReceipt(account_ref, False, "mock_crm")
         self.commands[idempotency_key] = command
-        self.accounts[account_ref] = dict(fields)
+        self.accounts[account_ref] = normalized_fields
         return ConnectorReceipt(account_ref, True, "mock_crm")
 
 
@@ -52,6 +53,8 @@ class MockSupport:
     def create_ticket(self, account_ref: str, summary: str, priority: str, idempotency_key: str) -> ConnectorReceipt:
         if not all(value.strip() for value in (account_ref, summary, priority, idempotency_key)):
             raise ValueError("ticket_fields_and_idempotency_key_required")
+        if priority not in {"low", "normal", "high", "urgent"}:
+            raise ValueError("unsupported_ticket_priority")
         command = ("create_ticket", account_ref, summary, priority)
         previous = self.commands.get(idempotency_key)
         if previous is not None and previous != command:
