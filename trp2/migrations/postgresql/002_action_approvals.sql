@@ -94,7 +94,7 @@ CREATE TRIGGER trg_guard_action_approval_transition
 --    AND status = 'approved'
 --    AND expires_at > now()
 -- RETURNING action_id, tool_name, payload, payload_digest, idempotency_key;
--- If no row is returned, do not execute. Insert the corresponding integration_outbox
+-- If no row is returned, do not execute. Insert the corresponding action_execution_outbox
 -- command in the same transaction, then commit. A worker performs the external call
 -- with the persisted idempotency key and records delivery/reconciliation state.
 
