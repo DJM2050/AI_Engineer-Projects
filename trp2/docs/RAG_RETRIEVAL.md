@@ -41,5 +41,7 @@ client environment are known.
 Tests cover chunk boundaries, overlap, source offsets and metadata; BM25 ranking, tenant isolation,
 subject ACL filtering, no-match behavior, duplicate version rejection, confidence metadata
 validation and Unicode tokenization. The offline evaluation module reports precision@k, recall@k
-and mean reciprocal rank on a frozen query set. The synthetic demo uses chunking plus BM25; no external model
+and mean reciprocal rank on a frozen query set. `data/retrieval_eval_cases.json` and
+`examples/evaluate_retrieval.py` provide a small synthetic pipeline smoke test; its scores are
+not a production retrieval benchmark. The synthetic demo uses chunking plus BM25; no external model
 or vector service is required.
