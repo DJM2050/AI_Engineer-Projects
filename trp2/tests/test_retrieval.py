@@ -63,7 +63,8 @@ def test_unicode_tokenization_supports_non_latin_text():
     retriever = BM25Retriever((
         doc("amharic", TENANT_A, "የደንበኛ መመዝገቢያ ሂደት"),
     ))
-    assert retriever.retrieve(principal(), "የደንበኛ መመዝገቢያ") == [] or True
+    results = retriever.retrieve(principal(), "የደንበኛ መመዝገቢያ")
+    assert [item.evidence_id for item in results] == ["amharic:v1"]
 
 
 def test_duplicate_document_version_is_rejected():
