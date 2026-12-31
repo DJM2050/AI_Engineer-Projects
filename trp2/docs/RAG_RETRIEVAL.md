@@ -2,9 +2,10 @@
 
 ## Implementation
 
-`src/clientops/retrieval.py` implements a deterministic BM25 lexical retriever over versioned
-knowledge documents. It filters documents by verified tenant and optional subject ACL **before**
-ranking. Each returned evidence item includes:
+`src/clientops/chunking.py` creates stable overlapping chunks from versioned source documents,
+preserving source offsets, tenant, subject ACL and source-confidence metadata. `retrieval.py`
+implements a deterministic BM25 lexical retriever over those versioned knowledge chunks. It
+filters documents by verified tenant and optional subject ACL **before** ranking. Each returned evidence item includes:
 
 - stable document/version evidence ID;
 - tenant ID;
@@ -37,6 +38,7 @@ client environment are known.
 
 ## Evaluation
 
-Tests cover BM25 ranking, tenant isolation, subject ACL filtering, no-match behavior, duplicate
-version rejection, confidence metadata validation and Unicode tokenization. The synthetic demo
-uses the BM25 adapter; no external model or vector service is required.
+Tests cover chunk boundaries, overlap, source offsets and metadata; BM25 ranking, tenant isolation,
+subject ACL filtering, no-match behavior, duplicate version rejection, confidence metadata
+validation and Unicode tokenization. The synthetic demo uses chunking plus BM25; no external model
+or vector service is required.
