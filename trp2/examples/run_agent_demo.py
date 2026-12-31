@@ -9,7 +9,6 @@ from clientops.connectors import MockCRM
 from clientops.identity import AuthenticatedPrincipal
 from clientops.orchestration import (
     EvidenceFirstOrchestrator,
-    EvidenceItem,
     Recommendation,
 )
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
