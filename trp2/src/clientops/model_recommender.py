@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import math
-from typing import Protocol
+from typing import ClassVar, Protocol
 from uuid import uuid4
 
 from clientops.identity import AuthenticatedPrincipal
@@ -34,9 +34,9 @@ class ApproximateTokenEstimator:
 class ModelBackedRecommender:
     """Generate typed recommendations; downstream orchestration verifies grounding and policy."""
 
-    _ALLOWED_KEYS = {
+    _ALLOWED_KEYS: ClassVar[frozenset[str]] = frozenset({
         "summary", "confidence", "evidence_ids", "action_tool", "action_payload",
-    }
+    })
 
     def __init__(
         self,
