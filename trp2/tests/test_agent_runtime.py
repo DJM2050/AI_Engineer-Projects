@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -34,7 +34,7 @@ def prepare(rt, actor=None, payload=None, now=None):
 
 def test_action_requires_approval_and_executes_once():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     plan = prepare(rt, now=now)
     called = []
     rt.approve(principal("approver"), approval_id=plan.approval_id, payload=plan.payload, now=now)
@@ -54,7 +54,7 @@ def test_action_requires_approval_and_executes_once():
 
 def test_changed_payload_cannot_be_approved_or_executed():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     plan = prepare(rt, now=now)
     with pytest.raises(PermissionError, match="payload_mismatch"):
         rt.approve(
@@ -65,7 +65,7 @@ def test_changed_payload_cannot_be_approved_or_executed():
 
 def test_cross_tenant_approval_and_execution_are_denied():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     plan = prepare(rt, now=now)
     other_tenant = principal(
         "attacker", "22222222-2222-4222-8222-222222222222",
@@ -76,7 +76,7 @@ def test_cross_tenant_approval_and_execution_are_denied():
 
 def test_expired_approval_cannot_be_approved():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     plan = prepare(rt, now=now)
     with pytest.raises(PermissionError, match="approval_expired"):
         rt.approve(
@@ -87,7 +87,7 @@ def test_expired_approval_cannot_be_approved():
 
 def test_missing_execution_scope_is_denied():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     plan = prepare(rt, now=now)
     rt.approve(principal("approver"), approval_id=plan.approval_id, payload=plan.payload, now=now)
     executor_calls = []
@@ -102,14 +102,14 @@ def test_missing_execution_scope_is_denied():
 
 def test_policy_denies_missing_tool_scope_before_proposal():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     with pytest.raises(PermissionError, match="required_scope_missing"):
         prepare(rt, actor=principal(scopes={"actions:approve", "actions:execute"}), now=now)
 
 
 def test_requester_cannot_approve_own_action():
     rt = runtime()
-    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2027, 1, 1, tzinfo=UTC)
     requester = principal("same-user")
     plan = prepare(rt, actor=requester, now=now)
     with pytest.raises(PermissionError, match="self_approval_not_permitted"):
