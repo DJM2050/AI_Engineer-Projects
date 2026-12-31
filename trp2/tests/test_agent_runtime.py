@@ -114,3 +114,18 @@ def test_requester_cannot_approve_own_action():
     plan = prepare(rt, actor=requester, now=now)
     with pytest.raises(PermissionError, match="self_approval_not_permitted"):
         rt.approve(requester, approval_id=plan.approval_id, payload=plan.payload, now=now)
+
+
+def test_execution_rechecks_tool_specific_scope():
+    rt = runtime()
+    now = datetime(2027, 1, 1, tzinfo=UTC)
+    plan = prepare(rt, now=now)
+    rt.approve(principal("approver"), approval_id=plan.approval_id, payload=plan.payload, now=now)
+    actor_without_crm_scope = principal(scopes={"actions:execute"})
+    calls = []
+    with pytest.raises(PermissionError, match="required_scope_missing"):
+        rt.execute(
+            lambda *_: calls.append(True), approval_id=plan.approval_id,
+            principal=actor_without_crm_scope, payload=plan.payload, now=now,
+        )
+    assert calls == []
