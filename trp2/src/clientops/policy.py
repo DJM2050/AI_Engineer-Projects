@@ -19,6 +19,12 @@ class ToolDefinition:
     risk: RiskClass
     approval_required: bool = False
 
+    def __post_init__(self) -> None:
+        if not self.name.strip() or not self.required_scope.strip():
+            raise ValueError("tool_name_and_scope_required")
+        if self.risk not in {"read", "write", "sensitive"}:
+            raise ValueError("unsupported_tool_risk_class")
+
 
 @dataclass(frozen=True)
 class ExecutionBudget:
