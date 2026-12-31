@@ -66,6 +66,9 @@ flowchart LR
 - `docs/DEMO_SCENARIOS.md` — onboarding, support triage, account health, outage and schema-drift scenarios.
 - `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
+- `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
+- `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
+- `docs/ADR-0003-multitenant-persistence.md` — persistence architecture decision and trade-offs.
 
 ## Quick start
 
@@ -124,7 +127,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Add PostgreSQL adapter, tenant-scoped persistence and CQRS read models.
+- Implement and test the PostgreSQL repository adapter, verified tenant-principal propagation and CQRS projection/outbox workers.
 - Add document storage, OCR/VLM adapter and citation-preserving RAG.
 - Add LangGraph orchestration with tool hooks and human interrupt.
 - Add MCP server for approved read-only data tools.
