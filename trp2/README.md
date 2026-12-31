@@ -65,6 +65,7 @@ flowchart LR
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
 - `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
+- `src/clientops/chunking.py` — versioned overlapping document chunks with preserved source offsets and ACL metadata.
 - `src/clientops/retrieval.py` — tenant- and subject-ACL-scoped BM25 lexical retrieval with versioned evidence and separate relevance/confidence fields.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
