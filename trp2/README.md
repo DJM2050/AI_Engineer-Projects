@@ -60,7 +60,7 @@ flowchart LR
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
-- `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets.\n- `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
+- `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.\n- `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow, extraction, API lifecycle, principal validation, mock connector idempotency and agent tool policy.
