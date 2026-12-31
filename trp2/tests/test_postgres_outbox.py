@@ -29,6 +29,8 @@ def test_lease_batch_rejects_invalid_worker_and_batch_size_before_database_acces
         worker.lease_batch(
             principal(), worker_id="worker-a", lease_duration=timedelta(seconds=0),
         )
+    with pytest.raises(ValueError, match="max_attempts"):
+        worker.lease_batch(principal(), worker_id="worker-a", max_attempts=0)
 
 
 def test_failure_policy_rejects_invalid_retry_configuration():
