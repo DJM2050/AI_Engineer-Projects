@@ -3,7 +3,6 @@ import pytest
 from clientops.identity import AuthenticatedPrincipal
 from clientops.retrieval import BM25Retriever, KnowledgeDocument
 
-
 TENANT_A = "11111111-1111-4111-8111-111111111111"
 TENANT_B = "22222222-2222-4222-8222-222222222222"
 
