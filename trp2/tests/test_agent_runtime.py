@@ -2,9 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from clientops.agent_runtime import ActionRuntime
 from clientops.identity import AuthenticatedPrincipal
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
-from clientops.agent_runtime import ActionRuntime
 
 
 def principal(subject="user-1", tenant="11111111-1111-4111-8111-111111111111", scopes=None):
@@ -105,3 +105,12 @@ def test_policy_denies_missing_tool_scope_before_proposal():
     now = datetime(2027, 1, 1, tzinfo=timezone.utc)
     with pytest.raises(PermissionError, match="required_scope_missing"):
         prepare(rt, actor=principal(scopes={"actions:approve", "actions:execute"}), now=now)
+
+
+def test_requester_cannot_approve_own_action():
+    rt = runtime()
+    now = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    requester = principal("same-user")
+    plan = prepare(rt, actor=requester, now=now)
+    with pytest.raises(PermissionError, match="self_approval_not_permitted"):
+        rt.approve(requester, approval_id=plan.approval_id, payload=plan.payload, now=now)
