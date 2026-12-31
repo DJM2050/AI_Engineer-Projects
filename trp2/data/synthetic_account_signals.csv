@@ -1,0 +1,7 @@
+account_id,active_users,licensed_users,open_high_priority_tickets,oldest_high_priority_ticket_days,onboarding_incomplete,invoice_overdue_days,days_to_renewal,expected_status
+acct_demo_001,92,100,0,0,false,0,120,healthy
+acct_demo_002,38,100,1,2,false,0,75,watch
+acct_demo_003,12,80,4,9,true,45,20,at_risk
+acct_demo_004,0,25,0,0,true,0,60,at_risk
+acct_demo_005,8,20,0,0,false,0,180,watch
+acct_demo_006,15,10,0,0,false,0,90,insufficient_data
