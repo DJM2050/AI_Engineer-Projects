@@ -170,7 +170,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 - Implement OIDC/JWT verification and tenant membership resolution, wire the principal into API dependencies, and complete CQRS projection plus production worker integration.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
-- Wire durable approval/outbox adapters into authenticated API routes; connect an LLM-backed recommender through the model gateway and add LangGraph checkpointing/human interrupts.
+- Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
 - Add CRM adapter and webhook replay/dead-letter tests.
 - Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
