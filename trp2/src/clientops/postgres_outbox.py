@@ -51,21 +51,33 @@ class PostgresOutboxWorker:
         *,
         worker_id: str,
         batch_size: int = 10,
+        max_attempts: int = 5,
         lease_duration: timedelta = timedelta(minutes=2),
     ) -> list[OutboxCommand]:
         principal.require("outbox:lease")
         if not worker_id.strip() or not 1 <= batch_size <= 100:
             raise ValueError("invalid_worker_or_batch_size")
+        if max_attempts < 1:
+            raise ValueError("invalid_max_attempts")
         if lease_duration.total_seconds() <= 0:
             raise ValueError("lease_duration_must_be_positive")
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            conn.execute(
+                """UPDATE action_execution_outbox
+                   SET status='dead_letter', leased_by=NULL, lease_expires_at=NULL,
+                       last_error=COALESCE(last_error, 'lease_expired_after_max_attempts')
+                   WHERE tenant_id=%s AND status='leased'
+                     AND lease_expires_at <= now() AND attempts >= %s""",
+                (tenant, max_attempts),
+            )
             rows = conn.execute(
                 """WITH candidates AS (
                      SELECT tenant_id, outbox_id
                      FROM action_execution_outbox
                      WHERE tenant_id=%s AND available_at <= now()
+                       AND attempts < %s
                        AND (status='pending' OR
                             (status='leased' AND lease_expires_at <= now()))
                      ORDER BY available_at, created_at
@@ -82,7 +94,7 @@ class PostgresOutboxWorker:
                    RETURNING outbox.outbox_id, outbox.approval_id, outbox.action_id,
                              outbox.destination, outbox.command, outbox.attempts,
                              outbox.lease_expires_at""",
-                (tenant, batch_size, worker_id, lease_duration),
+                (tenant, max_attempts, batch_size, worker_id, lease_duration),
             ).fetchall()
         result = []
         for row in rows:
