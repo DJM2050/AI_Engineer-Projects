@@ -13,6 +13,7 @@ from clientops.orchestration import (
     Recommendation,
 )
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
+from clientops.retrieval import BM25Retriever, KnowledgeDocument
 
 
 TENANT = "11111111-1111-4111-8111-111111111111"
@@ -22,25 +23,12 @@ def principal(subject: str, scopes: set[str]) -> AuthenticatedPrincipal:
     return AuthenticatedPrincipal(subject, TENANT, frozenset(scopes))
 
 
-class SyntheticRetriever:
-    def retrieve(self, principal, query):
-        return [
-            EvidenceItem(
-                evidence_id="SYNTH-DOC-001",
-                tenant_id=principal.tenant_id,
-                text="All required onboarding documents were received and validated.",
-                confidence=0.98,
-                source_ref="synthetic://northstar/onboarding/SYNTH-DOC-001",
-            )
-        ]
-
-
 class DeterministicDemoRecommender:
     def recommend(self, request, evidence):
         return Recommendation(
             summary="Onboarding evidence is complete; propose the CRM lifecycle update.",
             confidence=0.94,
-            evidence_ids=("SYNTH-DOC-001",),
+            evidence_ids=("SYNTH-DOC-001:v1",),
             action_tool="crm.account.upsert",
             action_payload={
                 "account_ref": "SYNTH-1001",
@@ -62,7 +50,16 @@ def main() -> None:
         requester,
         case_id="SYNTH-CASE-001",
         request="Assess onboarding readiness for account SYNTH-1001.",
-        retriever=SyntheticRetriever(),
+        retriever=BM25Retriever((
+            KnowledgeDocument(
+                document_id="SYNTH-DOC-001",
+                tenant_id=TENANT,
+                version=1,
+                content="Northstar customer onboarding documents are complete and validated.",
+                source_ref="synthetic://northstar/onboarding/SYNTH-DOC-001",
+                source_confidence=0.98,
+            ),
+        )),
         recommender=DeterministicDemoRecommender(),
         budget=ExecutionBudget(max_tool_calls=5, max_estimated_tokens=4000),
         estimated_tokens=250,
