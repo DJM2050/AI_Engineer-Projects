@@ -26,7 +26,7 @@ external receipt before issuing a new write.
 ## Required worker controls
 
 - Separate worker identity from API and approval identities.
-- Restrict worker tenant context and destination allowlist.
+- Restrict worker tenant context and enforce a destination allowlist at both outbox creation and worker lease boundaries.
 - Apply connector-specific rate limits and circuit breakers.
 - Redact sensitive command fields from logs.
 - Alert on dead-letter growth, lease expiry and repeated downstream failures.
