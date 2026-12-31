@@ -70,6 +70,7 @@ flowchart LR
 - `docs/B2B_DATA_CONTRACTS.md` — canonical account/signal contracts and schema governance.
 - `docs/DEMO_SCENARIOS.md` — onboarding, support triage, account health, outage and schema-drift scenarios.
 - `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
+- `docs/ARCHITECTURE_HLD_LLD.md` — high-level architecture, logical components, trust boundaries, approval sequence and target deployment topology.
 - `docs/CLIENT_DISCOVERY_PACK.md` — stakeholder map, workflow discovery, system inventory, baseline metrics and pilot gates.
 - `docs/INTEGRATION_READINESS_CHECKLIST.md` — identity, API, data-governance, reliability and production release checks.
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
