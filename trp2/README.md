@@ -59,6 +59,7 @@ flowchart LR
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/postgres_approvals.py` — durable approval persistence and atomic approval-consume/outbox handoff; PostgreSQL integration testing is pending.
+- `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter; no external calls are made by this module.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
@@ -82,6 +83,7 @@ flowchart LR
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger with RLS and guarded state transitions (not yet applied or integration-tested).
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
+- `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
