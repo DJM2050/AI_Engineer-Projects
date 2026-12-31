@@ -13,7 +13,7 @@ from clientops.model_gateway import (
 )
 from clientops.model_recommender import ModelBackedRecommender
 from clientops.orchestration import EvidenceItem, WorkflowStage
-from clientops.policy import ToolDefinition, ToolPolicy
+from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 
 pytest.importorskip("langgraph")
 
@@ -71,7 +71,7 @@ def test_langgraph_can_use_model_gateway_without_bypassing_action_policy():
         "request": "Assess onboarding readiness.",
         "retriever": Retriever(),
         "recommender": recommender,
-        "budget": __import__("clientops.policy", fromlist=["ExecutionBudget"]).ExecutionBudget(5, 4000),
+        "budget": ExecutionBudget(5, 4000),
         "estimated_tokens": 250,
     })
     assert provider.calls == 1
