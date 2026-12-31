@@ -107,6 +107,7 @@ source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 python -m pip install -e ".[dev]"  # PostgreSQL adapter: add [postgres]
 pytest -q
 python examples/run_agent_demo.py
+python examples/evaluate_retrieval.py
 uvicorn clientops.api:app --reload
 ```
 
