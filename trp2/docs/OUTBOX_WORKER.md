@@ -36,5 +36,6 @@ external receipt before issuing a new write.
 ## Validation status
 
 Unit tests cover constructor, lease input and retry-policy validation. PostgreSQL 16 CI tests cover
-concurrent leasing, tenant isolation, successful delivery and dead-letter behavior. Lease-expiry
-recovery, worker-crash simulation and downstream idempotency reconciliation remain pending.
+concurrent leasing, tenant isolation, lease ownership, successful delivery, dead-letter behavior
+and expired final-attempt lease recovery. Crash-after-downstream-acceptance and idempotency
+reconciliation remain pending.
