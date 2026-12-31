@@ -91,6 +91,7 @@ flowchart LR
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
 - `docs/ADR-0003-multitenant-persistence.md` — persistence architecture decision and trade-offs.
+- `docs/ADR-0004-governed-action-execution.md` — policy, approval, durable outbox and delivery-semantics decision.
 
 ## Quick start
 
