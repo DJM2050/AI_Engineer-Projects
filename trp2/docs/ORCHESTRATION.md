@@ -40,6 +40,10 @@ stateDiagram-v2
 
 ## Extension contract
 
+An optional LangGraph adapter now maps retrieval, recommendation verification, review and
+approval-proposal stages to a `StateGraph`. It still uses deterministic injected ports and does
+not perform LLM inference or external writes.
+
 Implement future model and retrieval adapters behind the existing ports:
 
 - Retrieval must apply tenant and document ACL filters before returning evidence.
