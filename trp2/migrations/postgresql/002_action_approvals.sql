@@ -66,6 +66,10 @@ BEGIN
   END IF;
 
   IF OLD.status = 'approved' AND NEW.status IN ('consumed','expired') THEN
+    IF NEW.approved_by IS DISTINCT FROM OLD.approved_by
+       OR NEW.approved_at IS DISTINCT FROM OLD.approved_at THEN
+      RAISE EXCEPTION 'approved_actor_and_timestamp_are_immutable';
+    END IF;
     IF NEW.status = 'consumed' AND
        (NEW.consumed_at IS NULL OR NEW.approved_by IS DISTINCT FROM OLD.approved_by) THEN
       RAISE EXCEPTION 'invalid_consumption_transition';
