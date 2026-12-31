@@ -35,7 +35,8 @@ class EventStore:
         return db
 
     def append(self, event: CaseEvent) -> bool:
-        """Append once. Returns False when the idempotency key already exists."""
+        """Append once; reject reuse of an idempotency key for a different payload."""
+        payload = json.dumps(event.payload, sort_keys=True)
         with self._connect() as db:
             try:
                 db.execute(
@@ -43,7 +44,7 @@ class EventStore:
                     (event_id, case_id, event_type, occurred_at, payload, idempotency_key)
                     VALUES (?, ?, ?, ?, ?, ?)""",
                     (event.event_id, event.case_id, event.event_type.value,
-                     event.occurred_at, json.dumps(event.payload), event.idempotency_key),
+                     event.occurred_at, payload, event.idempotency_key),
                 )
                 return True
             except sqlite3.IntegrityError:
@@ -53,7 +54,11 @@ class EventStore:
                 ).fetchone()
                 if existing is None:
                     raise
-                if existing["case_id"] != event.case_id or existing["event_type"] != event.event_type.value:
+                if (
+                    existing["case_id"] != event.case_id
+                    or existing["event_type"] != event.event_type.value
+                    or existing["payload"] != payload
+                ):
                     raise ValueError("idempotency_key_reused_for_different_command")
                 return False
 
