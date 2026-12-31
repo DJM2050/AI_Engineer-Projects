@@ -67,6 +67,7 @@ flowchart LR
 - `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
 - `src/clientops/chunking.py` — versioned overlapping document chunks with preserved source offsets and ACL metadata.
 - `src/clientops/retrieval.py` — tenant- and subject-ACL-scoped BM25 lexical retrieval with versioned evidence and separate relevance/confidence fields.
+- `src/clientops/retrieval_eval.py` — offline precision@k, recall@k and MRR evaluation for frozen retrieval cases.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow, extraction, retrieval, API lifecycle, principal validation, mock connector idempotency, action policy and PostgreSQL integration.
