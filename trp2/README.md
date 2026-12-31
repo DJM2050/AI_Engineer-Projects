@@ -1,0 +1,129 @@
+# TRP2 Capstone — ClientOps Intelligence Platform
+
+**Two role tracks. One end-to-end client problem.** This capstone is designed against the 10 Academy TRP2 competency map: AI engineering, agentic engineering, data engineering, ML evaluation, production integration and forward-deployed delivery.
+
+> Status: implementation starter and engineering specification. The code in this folder is a local reference implementation; it is not a live client deployment and does not claim measured production performance.
+
+## The client problem
+
+A mid-sized service business receives customer onboarding documents, support requests and operational updates through email, forms and spreadsheets. Staff manually extract information, look up records across systems, decide what needs action and update a CRM or ticketing platform. This causes slow turnaround, inconsistent data, weak audit trails and avoidable rework.
+
+**Product:** ClientOps Intelligence Platform (COIP), a governed workflow that ingests documents and events, extracts structured records, retrieves supporting knowledge, proposes next actions and integrates with client systems under explicit policy and approval controls.
+
+## Track A — AI Engineer
+
+Build and improve the intelligence product itself:
+
+1. **Document intelligence:** text-first extraction, schema validation, confidence scoring and escalation to a vision-language model when text extraction is insufficient.
+2. **Knowledge and data agents:** grounded retrieval over versioned documents and read-only SQL tools with query allowlists.
+3. **Agentic workflow:** LangGraph-style state machine with planner, extractor, verifier and reviewer roles; bounded tools, deadlines, retry budgets and approval checkpoints.
+4. **ML engineering:** baseline extraction, curated evaluation set, error taxonomy, model routing and optional LoRA fine-tuning only after a measured failure is identified.
+5. **Evaluation:** task accuracy, field-level precision/recall, groundedness, abstention, latency and cost per successful task.
+
+## Track B — Forward Deployed Engineer
+
+Deploy the same product into an unfamiliar client environment:
+
+1. Discover the client's workflow, systems, owners, data contracts, security boundaries and success metrics.
+2. Map the existing codebase and integration surface before changing it; produce a system context map, dependency map and interface inventory.
+3. Implement adapters for CRM, ticketing, scheduling and messaging systems behind typed contracts.
+4. Run a sandbox pilot using synthetic or client-authorized test data; add idempotency, retries, rate limits, tracing and dead-letter handling.
+5. Operate a controlled rollout with client acceptance tests, runbooks, monitoring, rollback and handover.
+
+## Reference architecture
+
+```mermaid
+flowchart LR
+  A[Email / Forms / Files] --> B[Ingestion API]
+  B --> C[Document Parser]
+  C --> D[Schema + Confidence Gate]
+  D -->|High confidence| E[Validated Record]
+  D -->|Low confidence| F[Human Review / VLM Escalation]
+  E --> G[Event Store + PostgreSQL]
+  F --> G
+  G --> H[Agent Orchestrator]
+  H --> I[Knowledge Retrieval]
+  H --> J[Read-only Data Tools]
+  H --> K[Model Gateway]
+  H --> L[Action Proposal]
+  L --> M[Policy + Approval Gate]
+  M --> N[CRM / Ticketing / Calendar]
+  B -.-> O[Tracing + Audit]
+  H -.-> O
+  M -.-> O
+```
+
+## Implementation in this folder
+
+- `src/clientops/domain.py` — typed events and workflow invariants.
+- `src/clientops/store.py` — append-only SQLite event store with idempotency.
+- `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
+- `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
+- `tests/` — deterministic tests for workflow and extraction behavior.
+- `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
+- `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
+
+## Quick start
+
+```bash
+cd trp2
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+python -m pip install -e ".[dev]"
+pytest -q
+uvicorn clientops.api:app --reload
+```
+
+The API stores local demo events in `./clientops.db`. Set `CLIENTOPS_DB_PATH` to change the path. Do not use the demo database for production or regulated personal data.
+
+## API walkthrough
+
+```bash
+curl -X POST http://127.0.0.1:8000/cases \\
+  -H 'content-type: application/json' \\
+  -H 'idempotency-key: demo-case-001' \\
+  -d '{"customer_ref":"SYNTH-1001","request_type":"onboarding","summary":"Synthetic onboarding request"}'
+
+curl http://127.0.0.1:8000/cases/SYNTH-1001/events
+```
+
+## Acceptance criteria
+
+- Repeating a command with the same idempotency key does not append a duplicate event.
+- Events are append-only; current state is derived by replay.
+- Invalid state transitions fail closed.
+- Low-confidence extraction is marked for review, not silently accepted.
+- External actions are represented as proposals until approval is recorded.
+- Every integration has a typed contract, timeout, retry policy and audit correlation ID.
+- No benchmark score or production-readiness claim is published without reproducible evidence.
+
+## Evidence to publish as the project matures
+
+1. Architecture decision records and client discovery pack.
+2. Synthetic benchmark dataset, frozen test split and baseline results.
+3. Evaluation report with confidence intervals and error analysis.
+4. OpenAPI specification and adapter contract tests.
+5. Docker image, CI run, SBOM and vulnerability scan.
+6. Deployment runbook, rollback rehearsal and client acceptance report.
+
+## Alignment to TRP2
+
+| TRP2 competency | Evidence in this capstone |
+|---|---|
+| Agentic engineering | bounded workflow roles, tool policies and approval |
+| AI-native software development | spec-first implementation, typed contracts and tests |
+| Data engineering | append-only events, idempotency and replay |
+| ML engineering | extraction baseline, confidence routing and evaluation plan |
+| Evaluation and reliability | frozen test set, metrics, error analysis and regression gates |
+| Production integration | FastAPI, adapters, tracing and safe external actions |
+| Forward-deployed delivery | discovery, codebase mapping, client acceptance and runbooks |
+
+## Next increments
+
+- Add PostgreSQL adapter and CQRS read models.
+- Add document storage, OCR/VLM adapter and citation-preserving RAG.
+- Add LangGraph orchestration with tool hooks and human interrupt.
+- Add MCP server for approved read-only data tools.
+- Add CRM adapter and webhook replay/dead-letter tests.
+- Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
+- Add model routing and a measured fine-tuning experiment.
