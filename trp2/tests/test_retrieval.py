@@ -1,7 +1,7 @@
+import pytest
+
 from clientops.identity import AuthenticatedPrincipal
 from clientops.retrieval import BM25Retriever, KnowledgeDocument
-
-import pytest
 
 
 TENANT_A = "11111111-1111-4111-8111-111111111111"
