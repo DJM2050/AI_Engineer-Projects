@@ -4,7 +4,10 @@ from uuid import uuid4
 
 import pytest
 
-psycopg = pytest.importorskip("psycopg")
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
 
 from clientops.agent_runtime import ActionRuntime
 from clientops.identity import AuthenticatedPrincipal
@@ -16,7 +19,7 @@ from clientops.postgres_outbox import PostgresOutboxWorker
 ADMIN_DSN = os.getenv("CLIENTOPS_TEST_POSTGRES_ADMIN_DSN")
 RUNTIME_DSN = os.getenv("CLIENTOPS_TEST_POSTGRES_RUNTIME_DSN")
 pytestmark = pytest.mark.skipif(
-    not ADMIN_DSN or not RUNTIME_DSN,
+    psycopg is None or not ADMIN_DSN or not RUNTIME_DSN,
     reason="PostgreSQL integration DSNs are not configured",
 )
 
