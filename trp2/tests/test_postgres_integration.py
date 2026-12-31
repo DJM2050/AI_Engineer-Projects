@@ -1,0 +1,124 @@
+import os
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+import psycopg
+
+from clientops.agent_runtime import ActionRuntime
+from clientops.identity import AuthenticatedPrincipal
+from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
+from clientops.postgres_approvals import PostgresApprovalStore
+from clientops.postgres_outbox import PostgresOutboxWorker
+
+
+ADMIN_DSN = os.getenv("CLIENTOPS_TEST_POSTGRES_ADMIN_DSN")
+RUNTIME_DSN = os.getenv("CLIENTOPS_TEST_POSTGRES_RUNTIME_DSN")
+pytestmark = pytest.mark.skipif(
+    not ADMIN_DSN or not RUNTIME_DSN,
+    reason="PostgreSQL integration DSNs are not configured",
+)
+
+
+@pytest.fixture(scope="module")
+def tenants():
+    tenant_a = str(uuid4())
+    tenant_b = str(uuid4())
+    suffix = uuid4().hex[:12]
+    runtime_role = "clientops_runtime"
+    password = "clientops-test-password"
+
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
+        root = Path(__file__).parents[1]
+        admin.execute(
+            (root / "migrations/postgresql/001_tenant_event_store.sql").read_text(),
+            prepare=False,
+        )
+        admin.execute(
+            (root / "migrations/postgresql/002_action_approvals.sql").read_text(),
+            prepare=False,
+        )
+        admin.execute(
+            f"""DO $$ BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{runtime_role}') THEN
+                    CREATE ROLE {runtime_role} LOGIN PASSWORD '{password}'
+                      NOSUPERUSER NOBYPASSRLS;
+                END IF;
+            END $$;"""
+        )
+        admin.execute(
+            f"ALTER ROLE {runtime_role} WITH LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS"
+        )
+        admin.execute(
+            f"GRANT USAGE ON SCHEMA public TO {runtime_role}"
+        )
+        admin.execute(
+            f"GRANT SELECT, INSERT, UPDATE ON action_approvals, action_execution_outbox "
+            f"TO {runtime_role}"
+        )
+        admin.execute(
+            "INSERT INTO tenants (tenant_id, tenant_key, display_name) VALUES (%s, %s, %s), (%s, %s, %s)",
+            (
+                tenant_a, f"ci-a-{suffix}", "CI Tenant A",
+                tenant_b, f"ci-b-{suffix}", "CI Tenant B",
+            ),
+        )
+        admin.execute(
+            "INSERT INTO tenant_memberships (tenant_id, subject_id, role) VALUES (%s, %s, %s), (%s, %s, %s)",
+            (tenant_a, "requester", "member", tenant_a, "approver", "admin"),
+        )
+    return tenant_a, tenant_b
+
+
+def principal(tenant_id, subject, scopes):
+    return AuthenticatedPrincipal(
+        subject=subject,
+        tenant_id=tenant_id,
+        scopes=frozenset(scopes),
+    )
+
+
+def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
+    tenant_a, tenant_b = tenants
+    policy = ToolPolicy((ToolDefinition("crm.account.upsert", "crm:write", "write"),))
+    runtime = ActionRuntime(policy)
+    requester = principal(
+        tenant_a, "requester",
+        {"crm:write", "actions:execute", "outbox:lease", "outbox:deliver"},
+    )
+    approver = principal(tenant_a, "approver", {"actions:approve"})
+
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        # RLS fails closed when tenant context is not established.
+        assert conn.execute("SELECT count(*) FROM action_approvals").fetchone()[0] == 0
+
+    plan = runtime.prepare(
+        requester,
+        tool_name="crm.account.upsert",
+        payload={"account_ref": "SYNTH-1001", "status": "ready"},
+        idempotency_key=f"ci-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    store = PostgresApprovalStore(RUNTIME_DSN, policy)
+    approval_id = store.persist_plan(requester, plan)
+    assert approval_id == plan.approval_id
+    assert store.approve(approver, approval_id=approval_id, payload=plan.payload) == approval_id
+    outbox_id = store.consume_to_outbox(
+        requester, approval_id=approval_id, destination="crm",
+    )
+
+    worker = PostgresOutboxWorker(RUNTIME_DSN)
+    leased = worker.lease_batch(requester, worker_id="ci-worker-a", batch_size=5)
+    command = next(item for item in leased if item.outbox_id == outbox_id)
+    assert command.command["payload"] == plan.payload
+    assert command.command["idempotency_key"] == plan.idempotency_key
+    assert worker.mark_delivered(
+        requester, worker_id="ci-worker-a", outbox_id=outbox_id,
+    )
+
+    other_tenant_worker = principal(tenant_b, "other-worker", {"outbox:lease"})
+    assert worker.lease_batch(other_tenant_worker, worker_id="ci-worker-b") == []
+
+    with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
+        store.consume_to_outbox(requester, approval_id=approval_id, destination="crm")
