@@ -29,6 +29,7 @@ class EvidenceItem:
     text: str
     confidence: float
     source_ref: str
+    relevance_score: float = 0.0
 
 
 @dataclass(frozen=True)
