@@ -65,6 +65,7 @@ flowchart LR
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
 - `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
+- `src/clientops/langgraph_adapter.py` — optional LangGraph `StateGraph` adapter over the same evidence and policy boundaries; deterministic ports, no model inference.
 - `src/clientops/chunking.py` — versioned overlapping document chunks with preserved source offsets and ACL metadata.
 - `src/clientops/retrieval.py` — tenant- and subject-ACL-scoped BM25 lexical retrieval with versioned evidence and separate relevance/confidence fields.
 - `src/clientops/retrieval_eval.py` — offline precision@k, recall@k and MRR evaluation for frozen retrieval cases.
@@ -83,6 +84,7 @@ flowchart LR
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
+- `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
 - `examples/evaluate_retrieval.py` and `data/retrieval_eval_cases.json` — frozen synthetic BM25 evaluation smoke test.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
