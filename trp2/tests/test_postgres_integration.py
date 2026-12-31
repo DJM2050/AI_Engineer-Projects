@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
 
@@ -145,6 +146,30 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
         requester, worker_id="ci-worker-c", outbox_id=second_outbox_id,
         error="synthetic downstream failure", max_attempts=1,
     ) == "dead_letter"
+
+    third_plan = runtime.prepare(
+        requester,
+        tool_name="crm.account.upsert",
+        payload={"account_ref": "SYNTH-1003", "status": "ready"},
+        idempotency_key=f"ci-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    third_id = store.persist_plan(requester, third_plan)
+    store.approve(approver, approval_id=third_id, payload=third_plan.payload)
+    third_outbox_id = store.consume_to_outbox(
+        requester, approval_id=third_id, destination="crm",
+    )
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [
+            pool.submit(worker.lease_batch, requester, worker_id="parallel-a", batch_size=5),
+            pool.submit(worker.lease_batch, requester, worker_id="parallel-b", batch_size=5),
+        ]
+        batches = [future.result() for future in futures]
+    leased = [item for batch in batches for item in batch if item.outbox_id == third_outbox_id]
+    assert len(leased) == 1
+    owner = "parallel-a" if any(item.outbox_id == third_outbox_id for item in batches[0]) else "parallel-b"
+    assert worker.mark_delivered(requester, worker_id=owner, outbox_id=third_outbox_id)
 
     with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
         store.consume_to_outbox(requester, approval_id=approval_id, destination="crm")
