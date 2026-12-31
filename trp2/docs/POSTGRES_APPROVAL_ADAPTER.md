@@ -33,4 +33,4 @@ and reconcile uncertain downstream outcomes before retrying.
 
 ## Validation status
 
-Unit tests cover payload canonicalization, principal binding and destination allowlisting. A CI PostgreSQL 16 service now exercises the approval-to-outbox lifecycle and tenant isolation. Broader concurrent-consumption, lease-expiry, rollback and failure-reconciliation tests remain required before production use.
+Unit tests cover payload canonicalization, principal binding and destination allowlisting. A CI PostgreSQL 16 service now exercises the approval-to-outbox lifecycle and tenant isolation. Concurrent approval-consumption, transaction fault-injection and downstream idempotency-reconciliation tests remain required before production use. CI also verifies that an expired lease at the configured attempt limit moves to dead-letter.
