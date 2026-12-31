@@ -84,6 +84,7 @@ flowchart LR
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
+- `examples/evaluate_retrieval.py` and `data/retrieval_eval_cases.json` — frozen synthetic BM25 evaluation smoke test.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions (applied in ephemeral PostgreSQL 16 CI; not deployed to a client database).
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
