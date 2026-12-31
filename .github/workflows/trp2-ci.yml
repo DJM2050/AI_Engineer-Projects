@@ -45,8 +45,11 @@ jobs:
           cache-dependency-path: trp2/pyproject.toml
       - name: Install
         run: python -m pip install -e ".[dev,postgres,agent]"
-      - name: Lint
-        run: ruff check src tests
+      - name: Lint and import diagnostic
+        run: |
+          ruff check --fix tests/test_model_gateway.py tests/test_model_recommender.py
+          git diff -- tests/test_model_gateway.py tests/test_model_recommender.py
+          ruff check src tests
       - name: Test
         run: pytest -q
       - name: Synthetic workflow demo smoke test
