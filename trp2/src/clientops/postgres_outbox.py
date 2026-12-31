@@ -69,8 +69,8 @@ class PostgresOutboxWorker:
                        AND (status='pending' OR
                             (status='leased' AND lease_expires_at <= now()))
                      ORDER BY available_at, created_at
-                     FOR UPDATE SKIP LOCKED
                      LIMIT %s
+                     FOR UPDATE SKIP LOCKED
                    )
                    UPDATE action_execution_outbox AS outbox
                    SET status='leased', leased_by=%s,
@@ -116,7 +116,7 @@ class PostgresOutboxWorker:
                    SET status='delivered', delivered_at=now(),
                        leased_by=NULL, lease_expires_at=NULL, last_error=NULL
                    WHERE tenant_id=%s AND outbox_id=%s
-                     AND status='leased' AND leased_by=%s
+                     AND status='leased' AND leased_by=%s AND lease_expires_at > now()
                    RETURNING outbox_id""",
                 (tenant, outbox_id, worker_id),
             ).fetchone()
@@ -144,7 +144,7 @@ class PostgresOutboxWorker:
                        available_at=CASE WHEN attempts >= %s THEN available_at ELSE now() + %s END,
                        leased_by=NULL, lease_expires_at=NULL, last_error=%s
                    WHERE tenant_id=%s AND outbox_id=%s
-                     AND status='leased' AND leased_by=%s
+                     AND status='leased' AND leased_by=%s AND lease_expires_at > now()
                    RETURNING status""",
                 (max_attempts, max_attempts, retry_delay, error[:2000], tenant, outbox_id, worker_id),
             ).fetchone()
