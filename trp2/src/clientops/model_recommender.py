@@ -49,7 +49,10 @@ class ModelBackedRecommender:
         max_cost_usd: float = 0.01,
         token_estimator: TokenEstimator | None = None,
     ) -> None:
-        if not model_name.strip() or max_output_tokens < 1 or max_cost_usd <= 0:
+        if (
+            not model_name.strip() or max_output_tokens < 1
+            or not math.isfinite(max_cost_usd) or max_cost_usd <= 0
+        ):
             raise ValueError("invalid_model_recommender_configuration")
         self.gateway = gateway
         self.principal = principal
@@ -95,6 +98,8 @@ class ModelBackedRecommender:
                 trace_id=f"clientops-{uuid4()}",
             ),
         )
+        if result.usage.budget_exceeded:
+            raise RuntimeError("model_actual_cost_exceeded_budget")
         if result.response.finish_reason != "stop":
             raise ValueError("model_response_incomplete")
         try:
@@ -115,6 +120,7 @@ class ModelBackedRecommender:
             or not isinstance(evidence_ids, list)
             or not evidence_ids
             or any(not isinstance(item, str) or not item.strip() for item in evidence_ids)
+            or len(evidence_ids) != len(set(evidence_ids))
             or (action_tool is not None and not isinstance(action_tool, str))
             or (action_payload is not None and not isinstance(action_payload, dict))
         ):
