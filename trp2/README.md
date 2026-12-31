@@ -67,6 +67,7 @@ flowchart LR
 - `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
 - `src/clientops/langgraph_adapter.py` — optional LangGraph `StateGraph` adapter over the same evidence and policy boundaries; deterministic ports, no model inference.
 - `src/clientops/model_gateway.py` — provider-neutral model allowlist, tenant/scope checks, data classification, context and cost budgets.
+- `src/clientops/model_recommender.py` — JSON-constrained model-backed recommender that returns typed output for downstream evidence and policy validation.
 - `src/clientops/chunking.py` — versioned overlapping document chunks with preserved source offsets and ACL metadata.
 - `src/clientops/retrieval.py` — tenant- and subject-ACL-scoped BM25 lexical retrieval with versioned evidence and separate relevance/confidence fields.
 - `src/clientops/retrieval_eval.py` — offline precision@k, recall@k and MRR evaluation for frozen retrieval cases.
