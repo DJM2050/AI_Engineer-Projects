@@ -58,3 +58,14 @@ def test_token_budget_exhaustion_is_denied():
 def test_budget_rejects_negative_limits():
     with pytest.raises(ValueError, match="budget_values_must_be_non_negative"):
         ExecutionBudget(-1, 100)
+
+
+def test_tool_definition_rejects_empty_scope():
+    with pytest.raises(ValueError, match="tool_name_and_scope_required"):
+        ToolDefinition("account_lookup", " ", "read")
+
+
+def test_tool_policy_rejects_duplicate_tool_names():
+    definition = ToolDefinition("account_lookup", "accounts:read", "read")
+    with pytest.raises(ValueError, match="duplicate_tool_definition"):
+        ToolPolicy((definition, definition))
