@@ -17,6 +17,8 @@ def principal(scopes=frozenset({"outbox:lease", "outbox:deliver"})):
 def test_worker_requires_connection_string():
     with pytest.raises(ValueError, match="connection_string"):
         PostgresOutboxWorker("")
+    with pytest.raises(ValueError, match="destination_allowlist"):
+        PostgresOutboxWorker("postgresql://local", allowed_destinations=frozenset())
 
 
 def test_lease_batch_rejects_invalid_worker_and_batch_size_before_database_access():
