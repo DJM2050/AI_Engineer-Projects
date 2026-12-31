@@ -9,6 +9,24 @@ CREATE TABLE IF NOT EXISTS tenants (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Membership registry is populated by an administrative provisioning workflow.
+-- A verified subject can resolve only memberships matching its transaction-local subject.
+CREATE TABLE IF NOT EXISTS tenant_memberships (
+    tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
+    subject_id TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('owner','admin','member','viewer')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, subject_id)
+);
+ALTER TABLE tenant_memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_memberships FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS subject_membership_lookup ON tenant_memberships;
+CREATE POLICY subject_membership_lookup ON tenant_memberships
+  FOR SELECT
+  USING (subject_id = NULLIF(current_setting('app.subject_id', true), '')
+         AND status = 'active');
+
 CREATE TABLE IF NOT EXISTS case_events (
     sequence BIGINT GENERATED ALWAYS AS IDENTITY,
     tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
@@ -101,6 +119,9 @@ CREATE TRIGGER trg_case_events_append_only
   BEFORE UPDATE OR DELETE ON case_events
   FOR EACH ROW EXECUTE FUNCTION reject_case_event_mutation();
 
+-- During identity resolution, set verified subject context and query active memberships:
+-- SELECT set_config('app.subject_id', '<verified-oidc-subject>', true);
+-- After resolving an authorized membership, set tenant context for application queries:
 -- Every DB transaction must set the authenticated tenant context before queries:
 -- SELECT set_config('app.tenant_id', '<verified-tenant-uuid>', true);
 -- Use a non-owner runtime role without BYPASSRLS. Never trust a raw request header
