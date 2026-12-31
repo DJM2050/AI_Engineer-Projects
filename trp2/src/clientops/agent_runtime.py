@@ -129,6 +129,8 @@ class ActionRuntime:
             raise PermissionError("approval_expired")
         if approver.tenant_id != plan.tenant_id:
             raise PermissionError("approval_tenant_mismatch")
+        if approver.subject == plan.requested_by:
+            raise PermissionError("self_approval_not_permitted")
         _, digest = _canonical_payload(payload)
         if digest != plan.payload_digest:
             raise PermissionError("approval_payload_mismatch")
