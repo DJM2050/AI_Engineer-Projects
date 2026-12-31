@@ -1,10 +1,11 @@
 """Tenant- and ACL-scoped lexical retrieval baseline with BM25 ranking."""
 from __future__ import annotations
 
-import math
-import re
 from collections import Counter
 from dataclasses import dataclass
+
+import math
+import re
 
 from clientops.identity import AuthenticatedPrincipal
 from clientops.orchestration import EvidenceItem
