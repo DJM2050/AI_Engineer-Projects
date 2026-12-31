@@ -111,8 +111,12 @@ CREATE TABLE IF NOT EXISTS action_execution_outbox (
       CHECK (status IN ('pending','leased','delivered','dead_letter','cancelled')),
     attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    leased_by TEXT,
+    lease_expires_at TIMESTAMPTZ,
+    last_error TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     delivered_at TIMESTAMPTZ,
+    CHECK ((status = 'leased') = (leased_by IS NOT NULL AND lease_expires_at IS NOT NULL)),
     PRIMARY KEY (tenant_id, outbox_id),
     UNIQUE (tenant_id, approval_id),
     FOREIGN KEY (tenant_id, approval_id)
