@@ -38,6 +38,7 @@ Do not assume that route allowlisting alone satisfies a client's privacy or resi
 ## Extension path
 
 Implement vendor adapters behind `ModelProvider`, add provider-specific tokenization and retry
-semantics, and emit usage events to a durable tenant budget ledger. The LangGraph recommender node
-can then call the gateway, parse a typed result and pass it through the existing evidence and
-approval checks. Never let the model select an unallowlisted route or authorize a connector call.
+semantics, and emit usage events to a durable tenant budget ledger. `src/clientops/model_recommender.py` now provides a JSON-constrained recommender port that calls
+the gateway, rejects malformed or incomplete output, and fails closed on actual cost overrun.
+The LangGraph recommender node can use this adapter; its output still passes through evidence
+verification and the existing action policy. Never let the model select an unallowlisted route or authorize a connector call.
