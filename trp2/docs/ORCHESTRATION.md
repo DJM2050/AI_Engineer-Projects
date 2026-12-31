@@ -53,5 +53,6 @@ Implement future model and retrieval adapters behind the existing ports:
 
 The current unit tests cover grounded read-only recommendations, no evidence, cross-tenant
 evidence, unsupported evidence references, low-confidence evidence and approval-gated write
-proposals. Production evaluation must add adversarial prompt injection, document ACL leakage,
+proposals. A tenant- and subject-ACL-scoped BM25 adapter now implements the retrieval port;
+its relevance score remains separate from source-confidence metadata. Production evaluation must add adversarial prompt injection, document ACL leakage,
 retrieval poisoning, tool argument tampering, timeout/retry behavior and model abstention.
