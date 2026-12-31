@@ -60,7 +60,7 @@ flowchart LR
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
-- `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets.\n- `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals and one-time execution guard (in-memory reference only).
+- `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets.\n- `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow, extraction, API lifecycle, principal validation, mock connector idempotency and agent tool policy.
@@ -70,7 +70,7 @@ flowchart LR
 - `docs/DEMO_SCENARIOS.md` — onboarding, support triage, account health, outage and schema-drift scenarios.
 - `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
-- `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.\n- `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
+- `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.\n- `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.\n- `migrations/postgresql/002_action_approvals.sql` — durable approval ledger with RLS and guarded state transitions (not yet applied or integration-tested).\n- `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
