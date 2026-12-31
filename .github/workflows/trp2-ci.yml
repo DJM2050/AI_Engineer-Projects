@@ -51,3 +51,5 @@ jobs:
         run: pytest -q
       - name: Synthetic workflow demo smoke test
         run: python examples/run_agent_demo.py
+      - name: Retrieval evaluation smoke test
+        run: python examples/evaluate_retrieval.py
