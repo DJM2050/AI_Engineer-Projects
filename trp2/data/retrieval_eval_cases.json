@@ -1,0 +1,14 @@
+[
+  {
+    "query": "customer onboarding document completeness checklist",
+    "relevant_evidence_ids": ["onboarding:v1"]
+  },
+  {
+    "query": "support ticket priority escalation guide",
+    "relevant_evidence_ids": ["support:v1"]
+  },
+  {
+    "query": "renewal preparation account health risk",
+    "relevant_evidence_ids": ["renewal:v1"]
+  }
+]
