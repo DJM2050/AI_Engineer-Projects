@@ -20,7 +20,7 @@ the authoritative allowlist and scope gate.
 
 - Unknown tools and missing scopes are denied by the policy layer.
 - The approval is bound to the tenant, tool, canonical payload digest and expiry.
-- Cross-tenant approval and execution are rejected.
+- Cross-tenant approval and execution are rejected.\n- The requester cannot approve their own action (separation of duties).
 - A modified payload cannot reuse an approval.
 - An approval is one-time; a second execution attempt is rejected.
 - The executor receives the stored approved payload, not a caller-supplied replacement.
