@@ -80,6 +80,8 @@ flowchart LR
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
+- `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
+- `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger with RLS and guarded state transitions (not yet applied or integration-tested).
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
