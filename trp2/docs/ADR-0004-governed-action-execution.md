@@ -62,6 +62,5 @@ action is accepted, without duplicating downstream side effects after timeouts o
 
 The GitHub Actions pipeline runs Ruff and pytest with a PostgreSQL 16 service. Integration tests
 exercise approval persistence, cross-tenant denial, atomic outbox handoff, concurrent outbox leasing,
-lease ownership, successful delivery and dead-letter behavior. Production acceptance still requires
-concurrent approval-consumption, lease-expiry recovery, worker-crash and downstream reconciliation
-tests.
+lease ownership, successful delivery and dead-letter behavior. Production acceptance still requires concurrent approval-consumption, transaction fault-injection,
+crash-after-downstream-acceptance and downstream idempotency-reconciliation tests.
