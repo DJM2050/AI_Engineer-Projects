@@ -49,3 +49,5 @@ jobs:
         run: ruff check src tests
       - name: Test
         run: pytest -q
+      - name: Synthetic workflow demo smoke test
+        run: python examples/run_agent_demo.py
