@@ -12,7 +12,6 @@ from clientops.model_gateway import (
 from clientops.model_recommender import ModelBackedRecommender
 from clientops.orchestration import EvidenceItem
 
-
 TENANT = "11111111-1111-4111-8111-111111111111"
 
 
