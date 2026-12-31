@@ -57,6 +57,7 @@ flowchart LR
 
 - `src/clientops/domain.py` — typed events and workflow invariants.
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
+- `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow and extraction behavior.
@@ -76,7 +77,7 @@ flowchart LR
 cd trp2
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev]"  # PostgreSQL adapter: add [postgres]
 pytest -q
 uvicorn clientops.api:app --reload
 ```
@@ -127,7 +128,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Implement and test the PostgreSQL repository adapter, verified tenant-principal propagation and CQRS projection/outbox workers.
+- Wire the PostgreSQL repository into an authenticated API principal and implement/test CQRS projection and outbox workers.
 - Add document storage, OCR/VLM adapter and citation-preserving RAG.
 - Add LangGraph orchestration with tool hooks and human interrupt.
 - Add MCP server for approved read-only data tools.
