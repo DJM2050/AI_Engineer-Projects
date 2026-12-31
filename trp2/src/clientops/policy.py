@@ -59,6 +59,13 @@ class ToolPolicy:
         if len(self._definitions) != len(definitions):
             raise ValueError("duplicate_tool_definition")
 
+    def require_tool_scope(self, principal: PrincipalLike, tool_name: str) -> None:
+        """Re-check the tool-specific scope at the execution boundary."""
+        definition = self._definitions.get(tool_name)
+        if definition is None:
+            raise PermissionError("tool_not_allowlisted")
+        principal.require(definition.required_scope)
+
     def evaluate(
         self, principal: PrincipalLike, tool_name: str,
         budget: ExecutionBudget, estimated_tokens: int,
