@@ -103,6 +103,9 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
     store = PostgresApprovalStore(RUNTIME_DSN, policy)
     approval_id = store.persist_plan(requester, plan)
     assert approval_id == plan.approval_id
+    other_tenant_approver = principal(tenant_b, "other-approver", {"actions:approve"})
+    with pytest.raises(PermissionError, match="not_approvable"):
+        store.approve(other_tenant_approver, approval_id=approval_id, payload=plan.payload)
     assert store.approve(approver, approval_id=approval_id, payload=plan.payload) == approval_id
     outbox_id = store.consume_to_outbox(
         requester, approval_id=approval_id, destination="crm",
@@ -113,12 +116,35 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
     command = next(item for item in leased if item.outbox_id == outbox_id)
     assert command.command["payload"] == plan.payload
     assert command.command["idempotency_key"] == plan.idempotency_key
+    assert not worker.mark_delivered(
+        requester, worker_id="wrong-worker", outbox_id=outbox_id,
+    )
     assert worker.mark_delivered(
         requester, worker_id="ci-worker-a", outbox_id=outbox_id,
     )
 
     other_tenant_worker = principal(tenant_b, "other-worker", {"outbox:lease"})
     assert worker.lease_batch(other_tenant_worker, worker_id="ci-worker-b") == []
+
+    second_plan = runtime.prepare(
+        requester,
+        tool_name="crm.account.upsert",
+        payload={"account_ref": "SYNTH-1002", "status": "ready"},
+        idempotency_key=f"ci-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    second_id = store.persist_plan(requester, second_plan)
+    store.approve(approver, approval_id=second_id, payload=second_plan.payload)
+    second_outbox_id = store.consume_to_outbox(
+        requester, approval_id=second_id, destination="crm",
+    )
+    second_lease = worker.lease_batch(requester, worker_id="ci-worker-c", batch_size=5)
+    assert any(item.outbox_id == second_outbox_id for item in second_lease)
+    assert worker.mark_failed(
+        requester, worker_id="ci-worker-c", outbox_id=second_outbox_id,
+        error="synthetic downstream failure", max_attempts=1,
+    ) == "dead_letter"
 
     with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
         store.consume_to_outbox(requester, approval_id=approval_id, destination="crm")
