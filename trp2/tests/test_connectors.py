@@ -34,3 +34,9 @@ def test_mock_support_rejects_changed_command():
     support.create_ticket("acct-1", "Onboarding blocked", "high", "ticket-key-002")
     with pytest.raises(ValueError, match="connector_idempotency_key_reused"):
         support.create_ticket("acct-1", "Different request", "high", "ticket-key-002")
+
+
+def test_mock_support_rejects_unsupported_priority():
+    support = MockSupport()
+    with pytest.raises(ValueError, match="unsupported_ticket_priority"):
+        support.create_ticket("acct-1", "Issue", "critical-now", "ticket-key-003")
