@@ -3,7 +3,8 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-import psycopg
+
+psycopg = pytest.importorskip("psycopg")
 
 from clientops.agent_runtime import ActionRuntime
 from clientops.identity import AuthenticatedPrincipal
