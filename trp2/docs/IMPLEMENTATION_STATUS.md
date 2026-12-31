@@ -18,6 +18,7 @@
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
+| LangGraph adapter | Optional StateGraph over deterministic retrieval/recommendation ports; writes remain approval-gated | CI-tested; no LLM node |
 | Document chunking | Versioned overlapping chunks with source offsets and preserved ACL metadata | Unit-tested |
 | Lexical retrieval | BM25 with tenant and subject ACL filtering; Unicode tokenization | Unit-tested |
 | Retrieval evaluation | Precision@k, recall@k and MRR for frozen query sets | Unit-tested |
@@ -33,7 +34,7 @@ The repository is not a live client deployment. The following are still required
 1. **Identity:** implement and security-test OIDC/JWT signature, issuer, audience, expiry, key rotation and tenant-membership verification; wire trusted principals into API dependencies.
 2. **API integration:** connect durable PostgreSQL approval/outbox services to authenticated API routes and remove any production reliance on the in-memory approval ledger.
 3. **Worker operations:** implement the continuously running connector worker, destination adapters, observability, dead-letter replay and downstream idempotency reconciliation.
-4. **AI orchestration:** integrate a model gateway and LangGraph only behind the existing policy and approval boundaries. Current orchestration and recommender are deterministic ports, not LLM inference.
+4. **AI orchestration:** integrate a model gateway and model-backed recommender into the tested LangGraph adapter, retaining the existing policy and approval boundaries. Current retrieval and recommendation ports are deterministic; there is no LLM inference.
 5. **RAG:** extend BM25 baseline to durable chunking, semantic embeddings, hybrid retrieval, reranking, source freshness and measured citation quality.
 6. **Document intelligence:** add secure object storage, malware scanning, OCR/VLM escalation and document-level ACL synchronization.
 7. **Production assurance:** run threat modeling, external security review, load testing, restore/rollback rehearsal, fault injection and client acceptance.
