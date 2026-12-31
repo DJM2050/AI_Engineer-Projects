@@ -1,0 +1,43 @@
+# Provider-neutral model gateway
+
+## Purpose
+
+`src/clientops/model_gateway.py` defines a provider port and a controlled invocation boundary.
+It does not contain a vendor API client or make network calls. The current tests use an injected
+synthetic provider.
+
+## Controls
+
+- Only explicitly configured model routes are callable.
+- The authenticated principal must hold `model:invoke` and match the request tenant and subject.
+- Each route declares provider, input/output price per million tokens, context limit and permitted
+  data classifications.
+- Each request declares estimated input tokens, output-token ceiling, maximum cost, classification
+  and trace ID.
+- Estimated context and cost are checked before provider invocation.
+- Actual provider usage is validated and cost is calculated after invocation.
+- If actual cost exceeds the request budget, the result is returned with
+  `usage.budget_exceeded = true`; the caller must stop subsequent calls and surface the overrun.
+
+## Data classification
+
+The baseline classifications are public, internal, confidential and restricted. Routes must
+explicitly allow each classification. The default test route allows public and internal only.
+Do not assume that route allowlisting alone satisfies a client's privacy or residency policy.
+
+## Limitations
+
+- No OpenAI, Anthropic, Azure OpenAI or local model adapter is wired.
+- No tokenizer is bundled; callers supply a conservative token estimate.
+- No aggregate tenant/day/month budget ledger exists yet.
+- Actual cost overrun can only be detected after a provider has already served the request.
+- Prompt redaction, provider retention terms, region pinning and content-safety review remain
+  integration gates.
+- Model output is untrusted and must pass schema, evidence and policy validation before any action.
+
+## Extension path
+
+Implement vendor adapters behind `ModelProvider`, add provider-specific tokenization and retry
+semantics, and emit usage events to a durable tenant budget ledger. The LangGraph recommender node
+can then call the gateway, parse a typed result and pass it through the existing evidence and
+approval checks. Never let the model select an unallowlisted route or authorize a connector call.
