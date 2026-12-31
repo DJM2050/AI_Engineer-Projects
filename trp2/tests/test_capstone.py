@@ -29,6 +29,27 @@ def test_case_event_replay_and_approval(tmp_path):
     assert state.approval_id == "human-approval-0001"
 
 
+def test_reused_idempotency_key_with_changed_payload_is_rejected(tmp_path):
+    store = EventStore(str(tmp_path / "idempotency.db"))
+    first = new_event("SYNTH-5", EventType.CASE_CREATED, {
+        "customer_ref": "SYNTH-5",
+        "request_type": "onboarding",
+        "summary": "First request",
+    }, "same-key-0001")
+    second = new_event("SYNTH-5", EventType.CASE_CREATED, {
+        "customer_ref": "SYNTH-5",
+        "request_type": "onboarding",
+        "summary": "Changed request",
+    }, "same-key-0001")
+    assert store.append(first) is True
+    try:
+        store.append(second)
+    except ValueError as exc:
+        assert str(exc) == "idempotency_key_reused_for_different_command"
+    else:
+        raise AssertionError("changed command payload was accepted")
+
+
 def test_invalid_approval_transition_fails_closed():
     created = new_event("SYNTH-2", EventType.CASE_CREATED, {
         "customer_ref": "SYNTH-2",
