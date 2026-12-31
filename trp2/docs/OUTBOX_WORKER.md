@@ -13,7 +13,8 @@ typed destination adapter and then report the result.
 - `mark_failed`: requires `outbox:deliver`; schedules bounded retry or moves the command
   to dead-letter after the configured maximum attempts.
 - Lease expiry permits another worker to reclaim abandoned work. A worker whose lease expired
-  cannot mark the item delivered or failed.
+  cannot mark the item delivered or failed. Expired leases already at the attempt limit are
+  moved to dead-letter instead of being leased for another attempt.
 
 ## Delivery semantics
 
@@ -34,6 +35,6 @@ external receipt before issuing a new write.
 
 ## Validation status
 
-Unit tests cover constructor, lease input and retry-policy validation. PostgreSQL SQL behavior,
-concurrent leasing, lease expiry, row-level security and delivery reconciliation remain pending
-integration tests against PostgreSQL 15+.
+Unit tests cover constructor, lease input and retry-policy validation. PostgreSQL 16 CI tests cover
+concurrent leasing, tenant isolation, successful delivery and dead-letter behavior. Lease-expiry
+recovery, worker-crash simulation and downstream idempotency reconciliation remain pending.
