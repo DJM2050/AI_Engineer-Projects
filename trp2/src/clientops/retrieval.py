@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from clientops.identity import AuthenticatedPrincipal
 from clientops.orchestration import EvidenceItem
 
-
 _TOKEN = re.compile(r"\w+", re.UNICODE)
 
 
