@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
-from clientops.identity import AuthenticatedPrincipal
+
+class PrincipalLike(Protocol):
+    def require(self, scope: str) -> None: ...
 
 
 RiskClass = Literal["read", "write", "sensitive"]
@@ -52,7 +54,7 @@ class ToolPolicy:
             raise ValueError("duplicate_tool_definition")
 
     def evaluate(
-        self, principal: AuthenticatedPrincipal, tool_name: str,
+        self, principal: PrincipalLike, tool_name: str,
         budget: ExecutionBudget, estimated_tokens: int,
     ) -> PolicyDecision:
         if estimated_tokens < 0:
