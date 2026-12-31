@@ -1,11 +1,12 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
 import pytest
 
 from clientops.agent_runtime import ActionPlan
 from clientops.identity import AuthenticatedPrincipal
 from clientops.policy import ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore, _payload_digest
-from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 
 def principal(scopes=frozenset({"crm:write", "actions:execute", "actions:approve"})):
