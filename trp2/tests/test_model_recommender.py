@@ -110,7 +110,9 @@ def test_incomplete_model_response_is_rejected():
 def test_actual_cost_overrun_fails_closed():
     provider = FakeProvider(output(), input_tokens=1000, output_tokens=1000)
     with pytest.raises(RuntimeError, match="actual_cost_exceeded_budget"):
-        recommender(provider, max_cost_usd=0.0001).recommend("Assess", evidence())
+        recommender(
+            provider, max_cost_usd=0.0015, max_output_tokens=1000,
+        ).recommend("Assess", evidence())
 
 
 def test_invalid_recommender_budget_is_rejected():
