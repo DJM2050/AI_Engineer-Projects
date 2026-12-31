@@ -30,7 +30,7 @@ class MockCRM:
     def upsert_account(self, account_ref: str, fields: dict[str, Any], idempotency_key: str) -> ConnectorReceipt:
         if not account_ref.strip() or not idempotency_key.strip():
             raise ValueError("account_ref_and_idempotency_key_required")
-        command = ("upsert_account", fields)
+        command = ("upsert_account", {"account_ref": account_ref, "fields": fields})
         previous = self.commands.get(idempotency_key)
         if previous is not None and previous != command:
             raise ValueError("connector_idempotency_key_reused")
