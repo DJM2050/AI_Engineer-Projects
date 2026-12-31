@@ -168,6 +168,7 @@ class ActionRuntime:
         if digest != plan.payload_digest:
             raise PermissionError("execution_payload_mismatch")
         principal.require("actions:execute")
+        self._policy.require_tool_scope(principal, plan.tool_name)
         # Consume before crossing the adapter boundary: this prevents a replay from
         # creating a duplicate side effect. Failed calls require reconciliation.
         approval.consumed = True
