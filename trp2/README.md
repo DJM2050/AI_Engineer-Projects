@@ -6,9 +6,9 @@
 
 ## The client problem
 
-A mid-sized service business receives customer onboarding documents, support requests and operational updates through email, forms and spreadsheets. Staff manually extract information, look up records across systems, decide what needs action and update a CRM or ticketing platform. This causes slow turnaround, inconsistent data, weak audit trails and avoidable rework.
+A fictional mid-market B2B SaaS company receives customer onboarding documents, support requests and operational updates through email, forms and spreadsheets. Customer-success and support teams manually extract information, look up account records, assess onboarding and renewal risk, and update a CRM or ticketing platform. This causes slow turnaround, inconsistent data, weak audit trails and avoidable rework.
 
-**Product:** ClientOps Intelligence Platform (COIP), a governed workflow that ingests documents and events, extracts structured records, retrieves supporting knowledge, proposes next actions and integrates with client systems under explicit policy and approval controls.
+**Product:** ClientOps AI — a B2B SaaS customer-operations intelligence platform. It ingests documents and events, extracts structured records, assesses account health using explainable signals, retrieves supporting knowledge, proposes next actions and integrates with client systems under explicit policy and approval controls. The reference client, Northstar Services, is fictional.
 
 ## Track A — AI Engineer
 
@@ -60,6 +60,10 @@ flowchart LR
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow and extraction behavior.
+- `src/clientops/account_health.py` — explainable B2B account-health scoring baseline (not a churn probability model).
+- `docs/B2B_PRODUCT_BRIEF.md` — personas, workflows, pilot boundaries and KPI definitions.
+- `docs/B2B_DATA_CONTRACTS.md` — canonical account/signal contracts and schema governance.
+- `docs/DEMO_SCENARIOS.md` — onboarding, support triage, account health, outage and schema-drift scenarios.
 - `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 
@@ -120,7 +124,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Add PostgreSQL adapter and CQRS read models.
+- Add PostgreSQL adapter, tenant-scoped persistence and CQRS read models.
 - Add document storage, OCR/VLM adapter and citation-preserving RAG.
 - Add LangGraph orchestration with tool hooks and human interrupt.
 - Add MCP server for approved read-only data tools.
