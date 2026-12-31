@@ -1,0 +1,41 @@
+# TRP2 implementation status
+
+**Repository:** `DJM2050/AI_Engineer-Projects`  
+**Project path:** `trp2/`  
+**Reference client:** Northstar Services (fictional)  
+**Product:** ClientOps AI
+
+## Verified implementation
+
+| Capability | Current evidence | Status |
+|---|---|---|
+| FastAPI case API and event lifecycle | Automated API and domain tests | Implemented local reference |
+| SQLite event store | Append-only/idempotency tests | Implemented local reference |
+| PostgreSQL tenant schema | Migrations 001 and 002 applied in PostgreSQL 16 CI | CI integration-tested |
+| Tenant-scoped approval ledger | Payload digest, expiry and separation-of-duties tests | CI integration-tested |
+| Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
+| Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
+| Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
+| Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
+| Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
+| Lexical retrieval | BM25 with tenant and subject ACL filtering; Unicode tokenization | Unit-tested |
+| Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
+| FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
+
+The verified CI increment at commit `baeb35bf` reported **60 tests passed**, Ruff checks passed after applying the import-order correction, and the synthetic workflow demo completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership and dead-letter handling.
+
+## Explicitly not production-ready
+
+The repository is not a live client deployment. The following are still required:
+
+1. **Identity:** implement and security-test OIDC/JWT signature, issuer, audience, expiry, key rotation and tenant-membership verification; wire trusted principals into API dependencies.
+2. **API integration:** connect durable PostgreSQL approval/outbox services to authenticated API routes and remove any production reliance on the in-memory approval ledger.
+3. **Worker operations:** implement the continuously running connector worker, destination adapters, observability, dead-letter replay and downstream idempotency reconciliation.
+4. **AI orchestration:** integrate a model gateway and LangGraph only behind the existing policy and approval boundaries. Current orchestration and recommender are deterministic ports, not LLM inference.
+5. **RAG:** extend BM25 baseline to durable chunking, semantic embeddings, hybrid retrieval, reranking, source freshness and measured citation quality.
+6. **Document intelligence:** add secure object storage, malware scanning, OCR/VLM escalation and document-level ACL synchronization.
+7. **Production assurance:** run threat modeling, external security review, load testing, restore/rollback rehearsal, fault injection and client acceptance.
+
+## Current engineering rule
+
+No live customer data, production credentials, external write access or production-readiness claim is authorized by this repository state. Keep synthetic data and mock connectors until the relevant client owners approve the integration and security gates.
