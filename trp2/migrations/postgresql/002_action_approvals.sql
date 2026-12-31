@@ -97,3 +97,35 @@ CREATE TRIGGER trg_guard_action_approval_transition
 -- If no row is returned, do not execute. Insert the corresponding integration_outbox
 -- command in the same transaction, then commit. A worker performs the external call
 -- with the persisted idempotency key and records delivery/reconciliation state.
+
+-- Durable handoff queue. The approval consume and outbox insert happen in one transaction.
+CREATE TABLE IF NOT EXISTS action_execution_outbox (
+    tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
+    outbox_id UUID NOT NULL DEFAULT gen_random_uuid(),
+    approval_id UUID NOT NULL,
+    action_id UUID NOT NULL,
+    destination TEXT NOT NULL,
+    command JSONB NOT NULL,
+    created_by TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+      CHECK (status IN ('pending','leased','delivered','dead_letter','cancelled')),
+    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    delivered_at TIMESTAMPTZ,
+    PRIMARY KEY (tenant_id, outbox_id),
+    UNIQUE (tenant_id, approval_id),
+    FOREIGN KEY (tenant_id, approval_id)
+      REFERENCES action_approvals(tenant_id, approval_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_action_execution_outbox_pending
+    ON action_execution_outbox (tenant_id, available_at)
+    WHERE status IN ('pending','leased');
+
+ALTER TABLE action_execution_outbox ENABLE ROW LEVEL SECURITY;
+ALTER TABLE action_execution_outbox FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_action_execution_outbox ON action_execution_outbox;
+CREATE POLICY tenant_isolation_action_execution_outbox ON action_execution_outbox
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
