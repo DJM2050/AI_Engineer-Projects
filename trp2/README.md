@@ -58,6 +58,7 @@ flowchart LR
 - `src/clientops/domain.py` — typed events and workflow invariants.
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
+- `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow and extraction behavior.
@@ -128,7 +129,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Wire the PostgreSQL repository into an authenticated API principal and implement/test CQRS projection and outbox workers.
+- Implement OIDC/JWT verification and tenant membership resolution, wire the principal into API dependencies, then implement/test CQRS projection and outbox workers.
 - Add document storage, OCR/VLM adapter and citation-preserving RAG.
 - Add LangGraph orchestration with tool hooks and human interrupt.
 - Add MCP server for approved read-only data tools.
