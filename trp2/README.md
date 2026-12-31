@@ -102,6 +102,12 @@ flowchart LR
 
 ## Quick start
 
+Optional dependencies:
+- `.[postgres]` installs the psycopg 3 adapter for PostgreSQL approval and outbox persistence.
+- `.[agent]` installs LangGraph for the optional graph adapter.
+- CI installs `.[dev,postgres,agent]` and runs PostgreSQL-backed integration tests.
+
+
 ```bash
 cd trp2
 python -m venv .venv
