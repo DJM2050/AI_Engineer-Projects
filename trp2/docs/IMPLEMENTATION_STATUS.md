@@ -18,6 +18,7 @@
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
+| Document chunking | Versioned overlapping chunks with source offsets and preserved ACL metadata | Unit-tested |
 | Lexical retrieval | BM25 with tenant and subject ACL filtering; Unicode tokenization | Unit-tested |
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
