@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 from clientops.retrieval import KnowledgeDocument
 
-
 _WORD = re.compile(r"\S+")
 
 
