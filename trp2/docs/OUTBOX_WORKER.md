@@ -1,0 +1,39 @@
+# PostgreSQL outbox worker contract
+
+## Implemented adapter
+
+`src/clientops/postgres_outbox.py` implements tenant-scoped command leasing and state updates.
+It does not call external systems. A worker process must use the returned command with the
+typed destination adapter and then report the result.
+
+- `lease_batch`: requires `outbox:lease`, uses `FOR UPDATE SKIP LOCKED`, leases a bounded
+  batch and increments attempt counts.
+- `mark_delivered`: requires `outbox:deliver` and the active lease owner; records delivery
+  and clears lease metadata.
+- `mark_failed`: requires `outbox:deliver`; schedules bounded retry or moves the command
+  to dead-letter after the configured maximum attempts.
+- Lease expiry permits another worker to reclaim abandoned work. A worker whose lease expired
+  cannot mark the item delivered or failed.
+
+## Delivery semantics
+
+The database outbox provides durable at-least-once delivery attempts, not exactly-once effects.
+Every destination adapter must send the persisted idempotency key. If a network timeout occurs
+after the downstream system may have accepted the request, reconcile by idempotency key or
+external receipt before issuing a new write.
+
+## Required worker controls
+
+- Separate worker identity from API and approval identities.
+- Restrict worker tenant context and destination allowlist.
+- Apply connector-specific rate limits and circuit breakers.
+- Redact sensitive command fields from logs.
+- Alert on dead-letter growth, lease expiry and repeated downstream failures.
+- Provide a controlled replay process with operator audit.
+- Do not permit direct execution of commands that lack an approved outbox record.
+
+## Validation status
+
+Unit tests cover constructor, lease input and retry-policy validation. PostgreSQL SQL behavior,
+concurrent leasing, lease expiry, row-level security and delivery reconciliation remain pending
+integration tests against PostgreSQL 15+.
