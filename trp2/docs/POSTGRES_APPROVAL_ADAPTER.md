@@ -13,7 +13,7 @@ ledger and action execution outbox introduced by migration 002.
   destination allowlist, consumes the approval and inserts the immutable command into the outbox
   in one database transaction.
 
-The outbox worker is not yet implemented. No external connector is invoked by this adapter.
+The PostgreSQL outbox leasing adapter is implemented separately in `postgres_outbox.py`. It leases and records commands but does not invoke external connectors. A delivery process must call the approved destination adapter and report the result.
 
 ## Runtime requirements
 
@@ -33,6 +33,4 @@ and reconcile uncertain downstream outcomes before retrying.
 
 ## Validation status
 
-Unit tests cover payload canonicalization, principal binding and destination allowlisting.
-The adapter has not yet been exercised against a PostgreSQL service. RLS, SQL triggers, concurrent
-consumption and transaction rollback behavior require integration tests before production use.
+Unit tests cover payload canonicalization, principal binding and destination allowlisting. A CI PostgreSQL 16 service now exercises the approval-to-outbox lifecycle and tenant isolation. Broader concurrent-consumption, lease-expiry, rollback and failure-reconciliation tests remain required before production use.
