@@ -70,6 +70,7 @@ flowchart LR
 - `docs/DEMO_SCENARIOS.md` — onboarding, support triage, account health, outage and schema-drift scenarios.
 - `docs/DELIVERY_PLAYBOOK.md` — forward-deployed discovery, integration and release playbook.
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
+- `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
