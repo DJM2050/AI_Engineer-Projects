@@ -20,10 +20,11 @@
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
 | Document chunking | Versioned overlapping chunks with source offsets and preserved ACL metadata | Unit-tested |
 | Lexical retrieval | BM25 with tenant and subject ACL filtering; Unicode tokenization | Unit-tested |
+| Retrieval evaluation | Precision@k, recall@k and MRR for frozen query sets | Unit-tested |
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI increment at commit `baeb35bf` reported **60 tests passed**, Ruff checks passed after applying the import-order correction, and the synthetic workflow demo completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership and dead-letter handling.
+The verified CI increment at commit `5a16ef32` reported **64 tests passed**, Ruff checks passed, and the synthetic chunking → BM25 → approval → MockCRM demo completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
 
 ## Explicitly not production-ready
 
