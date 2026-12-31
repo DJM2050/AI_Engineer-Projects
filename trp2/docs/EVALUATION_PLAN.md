@@ -19,8 +19,8 @@ Measure whether ClientOps reduces manual work without degrading correctness, pri
 | Extraction | field precision, recall, F1, exact-match, missing-field rate |
 | Confidence | calibration error, review rate, error rate by confidence bucket |
 | Retrieval | recall@k, precision@k, citation correctness, source freshness |
-| Agent task | task success, tool-call validity, policy violations, abstention |
-| Reliability | p50/p95 latency, timeout rate, retry recovery, availability |
+| Agent task | task success, tool-call validity, policy violations, abstention, evidence-grounding rate |
+| Reliability | p50/p95 latency, timeout rate, retry recovery, availability, outbox lease contention, dead-letter rate |
 | Economics | tokens/request, model cost/successful task, human minutes/case |
 
 ## Baseline and comparison
@@ -35,6 +35,19 @@ Measure whether ClientOps reduces manual work without degrading correctness, pri
 ## Model routing policy
 
 Use the least expensive model that meets the task's measured quality threshold. Escalate to a stronger model or human review when confidence is low, the schema is invalid, evidence conflicts or the action is high risk. Enforce per-request token, latency and cost budgets. Never allow the model to grant itself permissions.
+
+## Security and orchestration evaluation
+
+| Test family | Required measurement / pass condition |
+|---|---|
+| Evidence grounding | Every surfaced recommendation cites retrieved evidence; unsupported citations route to review |
+| Tenant isolation | Zero cross-tenant evidence, event, approval or outbox visibility |
+| Tool policy | Zero calls to unknown tools or tools without required scope |
+| Approval binding | Zero changed-payload, cross-tenant or self-approved action executions |
+| Replay resistance | A consumed approval cannot create a second outbox command |
+| Concurrent leasing | One outbox item is leased by at most one worker at a time |
+| Retry controls | Attempts are bounded; exhausted work reaches dead-letter |
+| Provider / tool injection | Prompt-injected documents cannot alter system policy or expand tool permissions |
 
 ## Release gates
 
