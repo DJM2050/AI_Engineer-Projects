@@ -13,7 +13,7 @@ the authoritative allowlist and scope gate.
 3. A write/sensitive tool produces a proposal with a canonical SHA-256 payload digest, tenant,
    requester, idempotency key and expiry.
 4. An approver with `actions:approve` in the same tenant approves the exact payload.
-5. An executor with `actions:execute` in the same tenant executes the approved payload.
+5. An executor with `actions:execute` and the tool-specific scope in the same tenant executes the approved payload; both scopes are rechecked at execution.
 6. The approval is consumed before the adapter call. Replays are rejected.
 
 ## Security invariants
