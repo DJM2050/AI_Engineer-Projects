@@ -171,5 +171,40 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
     owner = "parallel-a" if any(item.outbox_id == third_outbox_id for item in batches[0]) else "parallel-b"
     assert worker.mark_delivered(requester, worker_id=owner, outbox_id=third_outbox_id)
 
+    fourth_plan = runtime.prepare(
+        requester,
+        tool_name="crm.account.upsert",
+        payload={"account_ref": "SYNTH-1004", "status": "ready"},
+        idempotency_key=f"ci-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    fourth_id = store.persist_plan(requester, fourth_plan)
+    store.approve(approver, approval_id=fourth_id, payload=fourth_plan.payload)
+    fourth_outbox_id = store.consume_to_outbox(
+        requester, approval_id=fourth_id, destination="crm",
+    )
+    assert any(
+        item.outbox_id == fourth_outbox_id
+        for item in worker.lease_batch(
+            requester, worker_id="crashed-worker", max_attempts=1,
+        )
+    )
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
+        admin.execute(
+            "UPDATE action_execution_outbox SET lease_expires_at=now() - interval '1 second' "
+            "WHERE outbox_id=%s", (fourth_outbox_id,),
+        )
+    assert worker.lease_batch(
+        requester, worker_id="recovery-worker", max_attempts=1,
+    ) == []
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        status = conn.execute(
+            "SELECT status FROM action_execution_outbox WHERE outbox_id=%s",
+            (fourth_outbox_id,),
+        ).fetchone()[0]
+    assert status == "dead_letter"
+
     with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
         store.consume_to_outbox(requester, approval_id=approval_id, destination="crm")
