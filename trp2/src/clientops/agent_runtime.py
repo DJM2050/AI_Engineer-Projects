@@ -8,8 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Mapping, Protocol
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime, timedelta
+from typing import Any, Protocol
 from uuid import uuid4
 
 from .policy import ExecutionBudget, ToolPolicy
@@ -91,7 +92,7 @@ class ActionRuntime:
         if not decision.requires_human_approval:
             raise ValueError("action_runtime_requires_approval_gated_tool")
         normalized, digest = _canonical_payload(payload)
-        timestamp = now or datetime.now(timezone.utc)
+        timestamp = now or datetime.now(UTC)
         if timestamp.tzinfo is None:
             raise ValueError("timezone_aware_time_required")
         plan = ActionPlan(
@@ -121,7 +122,7 @@ class ActionRuntime:
         if approval is None:
             raise ValueError("approval_not_found")
         plan = approval.plan
-        timestamp = now or datetime.now(timezone.utc)
+        timestamp = now or datetime.now(UTC)
         if timestamp.tzinfo is None:
             raise ValueError("timezone_aware_time_required")
         if timestamp >= plan.expires_at:
@@ -153,7 +154,7 @@ class ActionRuntime:
         if approval is None:
             raise ValueError("approval_not_found")
         plan = approval.plan
-        timestamp = now or datetime.now(timezone.utc)
+        timestamp = now or datetime.now(UTC)
         if timestamp.tzinfo is None:
             raise ValueError("timezone_aware_time_required")
         if timestamp >= plan.expires_at:
