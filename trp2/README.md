@@ -59,9 +59,10 @@ flowchart LR
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
+- `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
-- `tests/` — deterministic tests for workflow and extraction behavior.
+- `tests/` — deterministic tests for workflow, extraction, API lifecycle, principal validation and mock connector idempotency.
 - `src/clientops/account_health.py` — explainable B2B account-health scoring baseline (not a churn probability model).
 - `docs/B2B_PRODUCT_BRIEF.md` — personas, workflows, pilot boundaries and KPI definitions.
 - `docs/B2B_DATA_CONTRACTS.md` — canonical account/signal contracts and schema governance.
