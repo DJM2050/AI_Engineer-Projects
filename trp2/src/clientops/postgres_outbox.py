@@ -28,10 +28,18 @@ class PostgresOutboxWorker:
     destination adapter after leasing and pass the external receipt to mark_delivered.
     """
 
-    def __init__(self, conninfo: str) -> None:
+    def __init__(
+        self,
+        conninfo: str,
+        *,
+        allowed_destinations: frozenset[str] = frozenset({"crm", "support"}),
+    ) -> None:
         if not conninfo:
             raise ValueError("postgres_connection_string_required")
+        if not allowed_destinations:
+            raise ValueError("outbox_destination_allowlist_required")
         self.conninfo = conninfo
+        self.allowed_destinations = allowed_destinations
 
     def _connect(self):
         try:
@@ -76,8 +84,8 @@ class PostgresOutboxWorker:
                 """WITH candidates AS (
                      SELECT tenant_id, outbox_id
                      FROM action_execution_outbox
-                     WHERE tenant_id=%s AND available_at <= now()
-                       AND attempts < %s
+                     WHERE tenant_id=%s AND destination = ANY(%s)
+                       AND available_at <= now() AND attempts < %s
                        AND (status='pending' OR
                             (status='leased' AND lease_expires_at <= now()))
                      ORDER BY available_at, created_at
@@ -94,7 +102,8 @@ class PostgresOutboxWorker:
                    RETURNING outbox.outbox_id, outbox.approval_id, outbox.action_id,
                              outbox.destination, outbox.command, outbox.attempts,
                              outbox.lease_expires_at""",
-                (tenant, max_attempts, batch_size, worker_id, lease_duration),
+                (tenant, sorted(self.allowed_destinations), max_attempts,
+                 batch_size, worker_id, lease_duration),
             ).fetchall()
         result = []
         for row in rows:
