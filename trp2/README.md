@@ -62,6 +62,7 @@ flowchart LR
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
+- `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
 - `tests/` — deterministic tests for workflow, extraction, API lifecycle, principal validation, mock connector idempotency and agent tool policy.
@@ -76,6 +77,7 @@ flowchart LR
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
+- `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger with RLS and guarded state transitions (not yet applied or integration-tested).
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
