@@ -89,6 +89,7 @@ flowchart LR
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle and tenant-isolation integration test (enabled in CI).
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
+- `docs/IMPLEMENTATION_STATUS.md` — verified capabilities, CI evidence and explicit production gaps.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
 - `docs/ADR-0003-multitenant-persistence.md` — persistence architecture decision and trade-offs.
