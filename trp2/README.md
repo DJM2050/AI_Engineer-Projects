@@ -68,7 +68,7 @@ flowchart LR
 - `src/clientops/retrieval.py` — tenant- and subject-ACL-scoped BM25 lexical retrieval with versioned evidence and separate relevance/confidence fields.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
-- `tests/` — deterministic tests for workflow, extraction, API lifecycle, principal validation, mock connector idempotency and agent tool policy.
+- `tests/` — deterministic tests for workflow, extraction, retrieval, API lifecycle, principal validation, mock connector idempotency, action policy and PostgreSQL integration.
 - `src/clientops/account_health.py` — explainable B2B account-health scoring baseline (not a churn probability model).
 - `docs/B2B_PRODUCT_BRIEF.md` — personas, workflows, pilot boundaries and KPI definitions.
 - `docs/B2B_DATA_CONTRACTS.md` — canonical account/signal contracts and schema governance.
@@ -83,7 +83,7 @@ flowchart LR
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
-- `migrations/postgresql/002_action_approvals.sql` — durable approval ledger with RLS and guarded state transitions (not yet applied or integration-tested).
+- `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions (applied in ephemeral PostgreSQL 16 CI; not deployed to a client database).
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle and tenant-isolation integration test (enabled in CI).
@@ -151,9 +151,9 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Implement OIDC/JWT verification and tenant membership resolution, wire the principal into API dependencies, then implement/test CQRS projection and outbox workers.
-- Add document storage, OCR/VLM adapter and citation-preserving RAG.
-- Add durable approval persistence and transactional execution records, then integrate LangGraph orchestration with tool hooks and human interrupt.
+- Implement OIDC/JWT verification and tenant membership resolution, wire the principal into API dependencies, and complete CQRS projection plus production worker integration.
+- Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
+- Wire the durable approval/outbox adapters into the API, then integrate LangGraph orchestration with policy hooks and human interrupts.
 - Add MCP server for approved read-only data tools.
 - Add CRM adapter and webhook replay/dead-letter tests.
 - Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
