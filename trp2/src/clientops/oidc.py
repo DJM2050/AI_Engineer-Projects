@@ -87,6 +87,7 @@ class OIDCAuthenticator:
     def authenticate(self, token: str, *, requested_tenant_id: str) -> AuthenticatedPrincipal:
         if not isinstance(token, str) or not token.strip():
             raise PermissionError("bearer_token_required")
+        token = token.strip()
         if len(token) > 16_384:
             raise PermissionError("bearer_token_invalid_length")
         tenant_id = self._tenant(requested_tenant_id)
@@ -111,6 +112,16 @@ class OIDCAuthenticator:
             raise RuntimeError("install clientops-intelligence[auth]") from exc
         except jwt.PyJWTError as exc:
             raise PermissionError("invalid_oidc_token") from exc
+
+        audiences = claims.get("aud")
+        authorized_party = claims.get("azp")
+        if (
+            isinstance(audiences, list) and len(audiences) > 1
+            and authorized_party != self.settings.audience
+        ) or (
+            authorized_party is not None and authorized_party != self.settings.audience
+        ):
+            raise PermissionError("invalid_oidc_authorized_party")
 
         subject = claims.get("sub")
         if not isinstance(subject, str) or not subject.strip():
