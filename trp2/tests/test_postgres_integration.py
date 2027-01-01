@@ -544,3 +544,15 @@ def test_postgres_case_projection_rebuilds_from_events_and_is_tenant_scoped(tena
     assert projected["customer_ref"] == "SYNTH-PROJ-1001"
     assert projected["proposed_action"]["tool_name"] == "crm.account.upsert"
     assert projector.get_projection(reader_other_tenant, case_id=case_id) is None
+
+
+
+def test_postgres_membership_resolver_enforces_subject_and_tenant_scope(tenants):
+    tenant_a, tenant_b = tenants
+    resolver = PostgresMembershipResolver(RUNTIME_DSN)
+    resolver.require_membership("requester", tenant_a)
+    resolver.require_membership("approver", tenant_a)
+    with pytest.raises(PermissionError, match="active_tenant_membership_required"):
+        resolver.require_membership("requester", tenant_b)
+    with pytest.raises(PermissionError, match="active_tenant_membership_required"):
+        resolver.require_membership("unknown-subject", tenant_a)
