@@ -263,6 +263,11 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
         classification=DataClassification.INTERNAL,
     )
     assert usage_id
+    with pytest.raises(ValueError, match="budget_limit_below_committed_and_reserved"):
+        store.configure_budget(
+            budget_admin, period_start=period,
+            budget_limit_usd=Decimal("0.00300000"),
+        )
     with pytest.raises(PermissionError, match="reservation_not_pending"):
         store.settle(
             requester, reservation_id=reservation_id, usage=usage,
