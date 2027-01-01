@@ -65,7 +65,8 @@ flowchart LR
 - `src/clientops/postgres_model_budget.py` — tenant-scoped monthly model cost reservation, settlement, release and stale-reservation expiry.
 - `src/clientops/identity.py` — trusted principal contract and scope checks.
 - `src/clientops/oidc.py` — asymmetric JWT verification, JWKS key resolution and subject-scoped PostgreSQL tenant membership checks.
-- `src/clientops/auth_dependencies.py` — FastAPI Bearer-token dependency with tenant context validation and 400/401/403/503 error mapping; existing local demo routes remain unprotected.
+- `src/clientops/auth_dependencies.py` — FastAPI Bearer-token dependency with tenant context validation and 400/401/403/503 error mapping.
+- `src/clientops/postgres_api.py` — protected PostgreSQL API factory for tenant-scoped case creation and event reads; approval/action routes and production deployment wiring remain pending.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
@@ -110,6 +111,7 @@ flowchart LR
 - `tests/test_postgres_projection.py` — projector scope and input validation tests.
 - `tests/test_oidc.py` — generated-key JWT signature, issuer, audience, expiry, scope and tenant membership tests.
 - `tests/test_auth_dependencies.py` — FastAPI bearer-token extraction, tenant header and auth error mapping tests.
+- `tests/test_postgres_api.py` — protected case API scope checks, tenant namespace isolation and idempotent request handling.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
