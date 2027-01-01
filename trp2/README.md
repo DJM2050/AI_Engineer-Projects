@@ -58,6 +58,7 @@ flowchart LR
 - `src/clientops/domain.py` — typed events and workflow invariants.
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
+- `src/clientops/postgres_projection.py` — tenant-scoped rebuildable CQRS case projection reconstructed atomically from the append-only event stream.
 - `src/clientops/postgres_approvals.py` — durable approval persistence and atomic approval-consume/outbox handoff with tenant-scoped RLS.
 - `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter.
 - `src/clientops/outbox_dispatcher.py` — allowlisted CRM/support command dispatch, digest validation, bounded retries and idempotent replay after uncertain delivery.
