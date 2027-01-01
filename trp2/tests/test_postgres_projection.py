@@ -4,7 +4,6 @@ from clientops.identity import AuthenticatedPrincipal
 from clientops.postgres_projection import PostgresCaseProjector
 
 
-
 def test_projector_requires_connection_string():
     with pytest.raises(ValueError, match="postgres_connection_string_required"):
         PostgresCaseProjector("")
