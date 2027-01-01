@@ -19,10 +19,10 @@ class ProjectionResult:
 
 
 class PostgresCaseProjector:
-    """Rebuild a case projection atomically from its tenant-scoped event stream.
+    """Apply only events after the persisted sequence checkpoint in one transaction.
 
-    Rebuild-from-source is intentionally favored over a fragile partial reducer in this
-    reference implementation. The append-only event log remains the source of truth.
+    The append-only event log remains the source of truth; the projection is a rebuildable
+    read model and can be recreated from the full stream if needed.
     """
 
     def __init__(self, conninfo: str) -> None:
@@ -140,7 +140,7 @@ class PostgresCaseProjector:
             case_id=case_id,
             last_event_sequence=last_sequence,
             status=state.status,
-            replayed_events=len(events),
+            replayed_events=len(rows),
         )
 
     def get_projection(
