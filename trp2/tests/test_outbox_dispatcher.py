@@ -6,7 +6,6 @@ from clientops.identity import AuthenticatedPrincipal
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.postgres_outbox import OutboxCommand
 
-
 TENANT = "11111111-1111-4111-8111-111111111111"
 
 
