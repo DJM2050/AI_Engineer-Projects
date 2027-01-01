@@ -41,19 +41,48 @@ class PostgresModelBudgetStore:
     def _tenant(value: str) -> str:
         return str(UUID(value))
 
+    def configure_budget(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        period_start: date,
+        budget_limit_usd: Decimal | float,
+    ) -> Decimal:
+        """Provision or adjust a monthly limit; invocation principals cannot set limits."""
+        principal.require("model:budget:manage")
+        tenant = self._tenant(principal.tenant_id)
+        budget_limit = _money(budget_limit_usd)
+        if period_start.day != 1:
+            raise ValueError("invalid_model_budget_period")
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            row = conn.execute(
+                """INSERT INTO tenant_model_budget_periods
+                   (tenant_id, period_start, budget_limit_usd)
+                   VALUES (%s, %s, %s)
+                   ON CONFLICT (tenant_id, period_start) DO UPDATE
+                   SET budget_limit_usd=EXCLUDED.budget_limit_usd, updated_at=now()
+                   WHERE tenant_model_budget_periods.committed_cost_usd
+                         + tenant_model_budget_periods.reserved_cost_usd
+                         <= EXCLUDED.budget_limit_usd
+                   RETURNING budget_limit_usd""",
+                (tenant, period_start, budget_limit),
+            ).fetchone()
+            if row is None:
+                raise ValueError("model_budget_limit_below_committed_and_reserved")
+            return row["budget_limit_usd"]
+
     def reserve(
         self,
         principal: AuthenticatedPrincipal,
         *,
         trace_id: str,
         period_start: date,
-        budget_limit_usd: Decimal | float,
         estimated_cost_usd: Decimal | float,
         ttl: timedelta = timedelta(minutes=10),
     ) -> str:
         principal.require("model:invoke")
         tenant = self._tenant(principal.tenant_id)
-        budget_limit = _money(budget_limit_usd)
         estimated_cost = _money(estimated_cost_usd)
         if (
             not trace_id.strip() or period_start.day != 1
@@ -62,21 +91,15 @@ class PostgresModelBudgetStore:
             raise ValueError("invalid_model_budget_reservation")
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
-            conn.execute(
-                """INSERT INTO tenant_model_budget_periods
-                   (tenant_id, period_start, budget_limit_usd)
-                   VALUES (%s, %s, %s)
-                   ON CONFLICT (tenant_id, period_start) DO NOTHING""",
-                (tenant, period_start, budget_limit),
-            )
             budget = conn.execute(
                 """SELECT budget_limit_usd, committed_cost_usd, reserved_cost_usd
                    FROM tenant_model_budget_periods
                    WHERE tenant_id=%s AND period_start=%s FOR UPDATE""",
                 (tenant, period_start),
             ).fetchone()
-            if budget is None or budget["budget_limit_usd"] != budget_limit:
-                raise ValueError("model_budget_limit_conflict")
+            if budget is None:
+                raise PermissionError("tenant_model_budget_not_configured")
+            budget_limit = budget["budget_limit_usd"]
             existing = conn.execute(
                 """SELECT reservation_id, subject_id, reserved_cost_usd, status, period_start
                    FROM model_budget_reservations
