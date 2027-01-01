@@ -21,8 +21,10 @@
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
 | Destination-aware outbox dispatch | Allowlisted CRM/support adapters, payload digest validation, receipt persistence and connector-specific leasing | PostgreSQL 16 CI integration-tested |
+| Outbox worker service | Per-batch workload principal refresh, bounded dispatch, idle polling and graceful shutdown | Unit-tested; production workload identity and live connector operations pending |
 | CQRS case projection | Incremental per-case sequence checkpoint, shared domain reducer, tenant-scoped upsert and stale-snapshot guard | PostgreSQL 16 CI integration-tested |
 | Monthly model budget ledger | Admin-provisioned tenant limits, serialized reservations, settlement, release and append-only usage | PostgreSQL 16 CI integration-tested |
+| Budgeted model gateway | Pre-inference reservation, actual-usage settlement, pending-trace replay guard and ambiguous-outcome hold | PostgreSQL 16 CI integration-tested with mock provider |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
 | LangGraph adapter | Optional StateGraph over retrieval/recommendation ports; writes remain approval-gated | CI-tested |
@@ -41,10 +43,10 @@ The verified CI run at commit `badfa765` reported **147 tests passed**, Ruff che
 
 The repository is not a live client deployment. The following are still required:
 
-1. **Identity/API:** apply the tested OIDC dependency to protected API routes, configure provider-specific issuer/audience/JWKS values, and test route-level authorization and tenant-scoped PostgreSQL access.
-2. **API integration:** connect durable PostgreSQL approval/outbox services to authenticated API routes and remove any production reliance on the in-memory approval ledger.
-3. **Worker operations:** implement the continuously running connector worker, destination adapters, observability, dead-letter replay and downstream idempotency reconciliation.
-4. **AI orchestration:** connect an approved real provider to the tested model gateway/recommender, wire the monthly budget ledger into every invocation, and add durable LangGraph checkpointing. Current provider tests use a mock; there is no real LLM inference.
+1. **Identity/API:** configure provider-specific issuer/audience/JWKS values, deployment secrets, rate limits and production readiness/health checks for the protected PostgreSQL API.
+2. **API integration:** add audit event streaming, approval notifications and operational controls around the tested durable action/approval/outbox routes.
+3. **Worker operations:** deploy the supervised worker with workload identity, implement vendor-specific adapters, metrics/alerts, dead-letter replay and downstream idempotency reconciliation.
+4. **AI orchestration:** connect an approved real provider, route every inference through the budgeted gateway, and add durable LangGraph checkpointing. Current provider tests use a mock; there is no real LLM inference.
 5. **RAG:** extend BM25 baseline to durable chunking, semantic embeddings, hybrid retrieval, reranking, source freshness and measured citation quality.
 6. **Document intelligence:** add secure object storage, malware scanning, OCR/VLM escalation and document-level ACL synchronization.
 7. **Production assurance:** run threat modeling, external security review, load testing, restore/rollback rehearsal, fault injection and client acceptance.
