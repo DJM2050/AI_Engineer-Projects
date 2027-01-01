@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Protocol
 
-from clientops.identity import AuthenticatedPrincipal, PrincipalProvider
+from clientops.identity import PrincipalProvider
 from clientops.outbox_dispatcher import DispatchSummary, OutboxDispatcher
 from clientops.postgres_outbox import PostgresOutboxWorker
 
