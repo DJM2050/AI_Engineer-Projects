@@ -4,7 +4,6 @@ from clientops.identity import AuthenticatedPrincipal
 from clientops.outbox_dispatcher import DispatchSummary
 from clientops.worker_service import OutboxWorkerService
 
-
 TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 
