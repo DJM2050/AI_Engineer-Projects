@@ -4,7 +4,6 @@ from clientops.domain import CaseEvent
 from clientops.identity import AuthenticatedPrincipal
 from clientops.postgres_api import create_postgres_app
 
-
 TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
