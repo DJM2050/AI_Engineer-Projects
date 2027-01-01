@@ -191,10 +191,10 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Apply the tested OIDC request dependency to protected FastAPI routes and add production provider configuration, partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
-- Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
-- Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
-- Add MCP server for approved read-only data tools.
-- Add vendor-backed CRM/support adapters, webhook signature verification, replay protection and downstream reconciliation tests.
-- Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
-- Wire the monthly model budget ledger into provider invocation; add budget administration/reporting and a measured fine-tuning experiment.
+- Add durable LangGraph checkpointing and explicit human-interrupt resume semantics; keep the current graph adapter and PostgreSQL approval/outbox boundary as the execution authority.
+- Add durable document/object storage, malware scanning, OCR/VLM escalation and document-level ACL synchronization.
+- Extend the measured BM25 baseline with embeddings, hybrid retrieval, reranking, source freshness and citation-quality evaluation.
+- Add production workload identity, operational readiness/health endpoints, rate limiting, audit streaming and approval notifications.
+- Implement vendor-backed CRM/support adapters only after client authorization; add webhook signature verification, replay protection and downstream reconciliation.
+- Add OpenTelemetry traces, Langfuse-compatible telemetry, SLO dashboards and cost/latency alerting.
+- Run threat modeling, load/fault-injection tests, restore/rollback rehearsals, SBOM and vulnerability scanning before any production deployment.
