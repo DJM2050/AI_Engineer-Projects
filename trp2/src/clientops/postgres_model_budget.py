@@ -126,6 +126,20 @@ class PostgresModelBudgetStore:
         actual_cost = _money(usage.cost_usd)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            metadata = conn.execute(
+                """SELECT period_start FROM model_budget_reservations
+                   WHERE tenant_id=%s AND reservation_id=%s""",
+                (tenant, reservation_id),
+            ).fetchone()
+            if metadata is None:
+                raise ValueError("model_budget_reservation_not_found")
+            budget = conn.execute(
+                """SELECT period_start FROM tenant_model_budget_periods
+                   WHERE tenant_id=%s AND period_start=%s FOR UPDATE""",
+                (tenant, metadata["period_start"]),
+            ).fetchone()
+            if budget is None:
+                raise ValueError("model_budget_period_not_found")
             reservation = conn.execute(
                 """SELECT period_start, trace_id, subject_id, reserved_cost_usd, status
                    FROM model_budget_reservations
@@ -186,6 +200,20 @@ class PostgresModelBudgetStore:
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            metadata = conn.execute(
+                """SELECT period_start FROM model_budget_reservations
+                   WHERE tenant_id=%s AND reservation_id=%s""",
+                (tenant, reservation_id),
+            ).fetchone()
+            if metadata is None:
+                return False
+            budget = conn.execute(
+                """SELECT period_start FROM tenant_model_budget_periods
+                   WHERE tenant_id=%s AND period_start=%s FOR UPDATE""",
+                (tenant, metadata["period_start"]),
+            ).fetchone()
+            if budget is None:
+                raise ValueError("model_budget_period_not_found")
             reservation = conn.execute(
                 """SELECT period_start, subject_id, reserved_cost_usd, status
                    FROM model_budget_reservations
