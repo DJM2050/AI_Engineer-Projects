@@ -78,7 +78,7 @@ class PostgresModelBudgetStore:
             if budget is None or budget["budget_limit_usd"] != budget_limit:
                 raise ValueError("model_budget_limit_conflict")
             existing = conn.execute(
-                """SELECT reservation_id, subject_id, reserved_cost_usd, status
+                """SELECT reservation_id, subject_id, reserved_cost_usd, status, period_start
                    FROM model_budget_reservations
                    WHERE tenant_id=%s AND trace_id=%s""",
                 (tenant, trace_id),
@@ -87,6 +87,7 @@ class PostgresModelBudgetStore:
                 if (
                     existing["subject_id"] != principal.subject
                     or existing["reserved_cost_usd"] != estimated_cost
+                    or existing["period_start"] != period_start
                 ):
                     raise ValueError("model_budget_trace_id_conflict")
                 if existing["status"] != "pending":
