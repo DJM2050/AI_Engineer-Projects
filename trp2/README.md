@@ -96,6 +96,7 @@ flowchart LR
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions.
 - `migrations/postgresql/003_model_cost_governance.sql` — tenant monthly model budgets, reservations and append-only usage events.
+- `migrations/postgresql/004_outbox_external_receipt.sql` — JSONB connector receipt persisted with outbox delivery.
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle and tenant-isolation integration test (enabled in CI).
