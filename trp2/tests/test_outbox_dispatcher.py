@@ -140,3 +140,23 @@ def test_wrong_tool_destination_pair_is_dead_lettered():
         worker, principal(), worker_id="worker-1",
     )
     assert result.dead_lettered == 1
+
+
+def test_retry_after_uncertain_delivery_reuses_idempotency_key():
+    item = command(
+        "crm", "crm.account.upsert",
+        {"account_ref": "A-2", "fields": {"status": "ready"}},
+    )
+    crm = MockCRM()
+    first_worker = FakeWorker([item], delivered=False)
+    first = OutboxDispatcher(crm=crm).dispatch_batch(
+        first_worker, principal(), worker_id="worker-1",
+    )
+    assert first.lease_lost == 1
+    second_worker = FakeWorker([item], delivered=True)
+    second = OutboxDispatcher(crm=crm).dispatch_batch(
+        second_worker, principal(), worker_id="worker-2",
+    )
+    assert second.delivered == 1
+    assert len(crm.commands) == 1
+    assert crm.accounts["A-2"] == {"status": "ready"}
