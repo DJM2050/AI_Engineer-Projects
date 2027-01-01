@@ -18,7 +18,9 @@
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
-| LangGraph adapter | Optional StateGraph over deterministic retrieval/recommendation ports; writes remain approval-gated | CI-tested; no LLM node |
+| LangGraph adapter | Optional StateGraph over retrieval/recommendation ports; writes remain approval-gated | CI-tested |
+| Model gateway | Model route allowlist, tenant/scope, classification, context and cost controls | Unit-tested; mock provider only |
+| Model recommender | JSON-constrained typed recommendation with evidence references and cost-overrun fail-closed behavior | Unit-tested; no real provider |
 | Document chunking | Versioned overlapping chunks with source offsets and preserved ACL metadata | Unit-tested |
 | Lexical retrieval | BM25 with tenant and subject ACL filtering; Unicode tokenization | Unit-tested |
 | Retrieval evaluation | Precision@k, recall@k and MRR for frozen query sets | Unit-tested |
