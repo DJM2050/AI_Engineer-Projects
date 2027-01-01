@@ -12,6 +12,7 @@ from clientops.connectors import MockCRM, MockSupport
 from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
+from clientops.oidc import PostgresMembershipResolver
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore
@@ -75,6 +76,7 @@ def tenants():
             f"TO {runtime_role}"
         )
         admin.execute(f"GRANT SELECT, INSERT ON case_events TO {runtime_role}")
+        admin.execute(f"GRANT SELECT ON tenant_memberships TO {runtime_role}")
         admin.execute(f"GRANT SELECT, INSERT, UPDATE ON case_projection TO {runtime_role}")
         admin.execute(
             f"GRANT SELECT, INSERT, UPDATE ON tenant_model_budget_periods, "
