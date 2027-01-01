@@ -160,14 +160,13 @@ class PostgresApprovalStore:
             ).fetchone()
             return str(outbox["outbox_id"])
 
-
     def get_status(
         self,
         principal: AuthenticatedPrincipal,
         *,
         approval_id: str,
     ) -> dict[str, Any]:
-        """Return tenant-scoped approval metadata without exposing the command payload."""
+        """Return tenant-scoped metadata; expose command payload only to approvers."""
         principal.require("actions:read")
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
