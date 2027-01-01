@@ -104,11 +104,14 @@ def principal(tenant_id, subject, scopes):
 
 def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
     tenant_a, tenant_b = tenants
-    policy = ToolPolicy((ToolDefinition("crm.account.upsert", "crm:write", "write"),))
+    policy = ToolPolicy((
+        ToolDefinition("crm.account.upsert", "crm:write", "write"),
+        ToolDefinition("support.ticket.create", "support:write", "write"),
+    ))
     runtime = ActionRuntime(policy)
     requester = principal(
         tenant_a, "requester",
-        {"crm:write", "actions:execute", "outbox:lease", "outbox:deliver"},
+        {"crm:write", "support:write", "actions:execute", "outbox:lease", "outbox:deliver"},
     )
     approver = principal(tenant_a, "approver", {"actions:approve"})
 
@@ -433,6 +436,48 @@ def test_postgres_outbox_dispatcher_executes_approved_command_and_persists_recei
     assert row[0] == "delivered"
     assert row[1]["system"] == "mock_crm"
     assert row[1]["external_id"] == "SYNTH-DISPATCH-1"
+
+
+    support_plan = runtime.prepare(
+        requester,
+        tool_name="support.ticket.create",
+        payload={
+            "case_ref": "CASE-SUPPORT-1",
+            "summary": "Synthetic onboarding ticket",
+            "priority": "high",
+        },
+        idempotency_key=f"support-dispatch-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    approvals.persist_plan(requester, support_plan)
+    approvals.approve(
+        approver, approval_id=support_plan.approval_id, payload=support_plan.payload,
+    )
+    support_outbox_id = approvals.consume_to_outbox(
+        requester, approval_id=support_plan.approval_id, destination="support",
+    )
+
+    # A CRM-only worker must leave support work pending for its own adapter.
+    crm_only = OutboxDispatcher(crm=MockCRM()).dispatch_batch(
+        worker, requester, worker_id="crm-only-worker",
+    )
+    assert crm_only.leased == 0
+    support = MockSupport()
+    support_result = OutboxDispatcher(support=support).dispatch_batch(
+        worker, requester, worker_id="support-worker",
+    )
+    assert support_result.delivered == 1
+    assert support.tickets["MOCK-00001"]["priority"] == "high"
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        support_row = conn.execute(
+            """SELECT status, external_receipt FROM action_execution_outbox
+               WHERE tenant_id=%s AND outbox_id=%s""",
+            (tenant_a, support_outbox_id),
+        ).fetchone()
+    assert support_row[0] == "delivered"
+    assert support_row[1]["system"] == "mock_support"
 
 
 
