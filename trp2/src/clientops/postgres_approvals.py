@@ -174,11 +174,15 @@ class PostgresApprovalStore:
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
             row = conn.execute(
                 """SELECT approval_id, action_id, tool_name, status, requested_by,
-                          approved_by, created_at, expires_at, approved_at, consumed_at
+                          approved_by, created_at, expires_at, approved_at, consumed_at,
+                          payload, payload_digest
                    FROM action_approvals
                    WHERE tenant_id=%s AND approval_id=%s""",
                 (tenant, approval_id),
             ).fetchone()
         if row is None:
             raise ValueError("approval_not_found")
-        return dict(row)
+        result = dict(row)
+        if "actions:approve" not in principal.scopes:
+            result.pop("payload", None)
+        return result
