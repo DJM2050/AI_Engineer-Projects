@@ -5,6 +5,7 @@ API path for deployments that provide a configured OIDC authenticator and Postgr
 """
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID, uuid5
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -45,7 +46,7 @@ def create_postgres_app(
     @app.post("/cases", status_code=201)
     def create_case(
         request: CreateCaseRequest,
-        principal: AuthenticatedPrincipal = Depends(principal_dependency),
+        principal: Annotated[AuthenticatedPrincipal, Depends(principal_dependency)],
         idempotency_key: str = Header(
             alias="Idempotency-Key", min_length=8, max_length=160,
         ),
