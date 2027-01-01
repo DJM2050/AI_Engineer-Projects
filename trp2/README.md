@@ -93,6 +93,7 @@ flowchart LR
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/THREAT_MODEL.md` — STRIDE and AI-specific abuse cases, trust boundaries, implemented controls and production release gates.
 - `docs/OIDC_AUTHENTICATION.md` — JWT verification, JWKS configuration, tenant membership resolution and API integration boundary.
+- `docs/WORKER_OPERATIONS.md` — worker identity, polling lifecycle, retry/dead-letter operations and deployment gates.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
@@ -112,6 +113,7 @@ flowchart LR
 - `tests/test_oidc.py` — generated-key JWT signature, issuer, audience, expiry, scope and tenant membership tests.
 - `tests/test_auth_dependencies.py` — FastAPI bearer-token extraction, tenant header and auth error mapping tests.
 - `tests/test_postgres_api.py` — protected case API scope checks, tenant namespace isolation and idempotent request handling.
+- `tests/test_worker_service.py` — worker scope validation, batch execution and graceful shutdown behavior.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
