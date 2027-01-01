@@ -84,6 +84,7 @@ class ActionRuntime:
         estimated_tokens: int,
         action_id: str | None = None,
         approval_id: str | None = None,
+        track_in_memory: bool = True,
         now: datetime | None = None,
     ) -> ActionPlan:
         if not idempotency_key.strip():
@@ -108,7 +109,8 @@ class ActionRuntime:
             approval_id=approval_id or str(uuid4()),
             expires_at=timestamp + self._approval_ttl,
         )
-        self._approvals[plan.approval_id] = _Approval(plan=plan)
+        if track_in_memory:
+            self._approvals[plan.approval_id] = _Approval(plan=plan)
         return plan
 
     def approve(
