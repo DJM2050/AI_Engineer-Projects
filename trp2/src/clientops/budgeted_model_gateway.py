@@ -29,6 +29,10 @@ class ModelBudgetStore(Protocol):
         allow_existing_pending: bool = True,
     ) -> str: ...
 
+    def mark_inference_started(
+        self, principal: AuthenticatedPrincipal, *, reservation_id: str
+    ) -> None: ...
+
     def settle(
         self,
         principal: AuthenticatedPrincipal,
@@ -50,8 +54,8 @@ class ModelBudgetStore(Protocol):
 class BudgetedModelGateway:
     """Reserve tenant budget before inference and settle only verified provider usage.
 
-    Ambiguous provider outcomes and invalid provider usage keep their reservation pending for
-    reconciliation. Only an adapter's explicit ModelProviderRejected signal releases immediately.
+    Ambiguous provider outcomes and invalid provider usage keep their reservation in-flight for
+    administrator reconciliation. Only an adapter's explicit ModelProviderRejected signal releases immediately.
     """
 
     def __init__(
@@ -87,10 +91,17 @@ class BudgetedModelGateway:
             estimated_cost_usd=estimated_cost,
             allow_existing_pending=False,
         )
+        self.budget_store.mark_inference_started(
+            principal, reservation_id=reservation_id,
+        )
         try:
             result = self.gateway.invoke(principal, request)
         except ModelProviderRejected:
-            self.budget_store.release(principal, reservation_id=reservation_id)
+            self.budget_store.release(
+                principal,
+                reservation_id=reservation_id,
+                confirmed_not_billable=True,
+            )
             raise
         except (ModelProviderOutcomeUnknown, ModelProviderResponseError):
             raise
