@@ -83,8 +83,9 @@ class PostgresOutboxWorker:
                    SET status='dead_letter', leased_by=NULL, lease_expires_at=NULL,
                        last_error=COALESCE(last_error, 'lease_expired_after_max_attempts')
                    WHERE tenant_id=%s AND status='leased'
-                     AND lease_expires_at <= now() AND attempts >= %s""",
-                (tenant, max_attempts),
+                     AND lease_expires_at <= now() AND attempts >= %s
+                     AND destination = ANY(%s)""",
+                (tenant, max_attempts, sorted(selected_destinations)),
             )
             rows = conn.execute(
                 """WITH candidates AS (
