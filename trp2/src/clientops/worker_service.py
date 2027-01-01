@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from threading import Event
 from typing import Protocol
 
-from clientops.identity import AuthenticatedPrincipal
+from clientops.identity import AuthenticatedPrincipal, PrincipalProvider
 from clientops.outbox_dispatcher import DispatchSummary, OutboxDispatcher
 from clientops.postgres_outbox import PostgresOutboxWorker
 
@@ -36,7 +36,7 @@ class OutboxWorkerService:
         self,
         worker: PostgresOutboxWorker,
         dispatcher: OutboxDispatcher,
-        principal: AuthenticatedPrincipal,
+        principal_provider: PrincipalProvider,
         *,
         worker_id: str,
         batch_size: int = 10,
@@ -49,20 +49,21 @@ class OutboxWorkerService:
             raise ValueError("invalid_worker_batch_or_attempt_limit")
         if poll_interval <= 0:
             raise ValueError("worker_poll_interval_must_be_positive")
-        principal.require("outbox:lease")
-        principal.require("outbox:deliver")
         self.worker = worker
         self.dispatcher = dispatcher
-        self.principal = principal
+        self.principal_provider = principal_provider
         self.worker_id = worker_id
         self.batch_size = batch_size
         self.max_attempts = max_attempts
         self.poll_interval = poll_interval
 
     def run_once(self) -> DispatchSummary:
+        principal = self.principal_provider.current_principal()
+        principal.require("outbox:lease")
+        principal.require("outbox:deliver")
         return self.dispatcher.dispatch_batch(
             self.worker,
-            self.principal,
+            principal,
             worker_id=self.worker_id,
             batch_size=self.batch_size,
             max_attempts=self.max_attempts,
