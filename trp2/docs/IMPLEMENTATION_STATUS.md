@@ -11,11 +11,13 @@
 |---|---|---|
 | FastAPI case API and event lifecycle | Automated API and domain tests | Implemented local reference |
 | SQLite event store | Append-only/idempotency tests | Implemented local reference |
-| PostgreSQL tenant schema | Migrations 001, 002 and 003 applied in PostgreSQL 16 CI | CI integration-tested |
+| PostgreSQL tenant schema | Migrations 001–004 applied in PostgreSQL 16 CI | CI integration-tested |
 | Tenant-scoped approval ledger | Payload digest, expiry and separation-of-duties tests | CI integration-tested |
 | Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
+| Destination-aware outbox dispatch | Allowlisted CRM/support adapters, payload digest validation, receipt persistence and connector-specific leasing | Implemented; latest CI validation pending |
+| CQRS case projection | Rebuild from append-only events, tenant-scoped upsert and stale-snapshot guard | Implemented; latest CI validation pending |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
 | LangGraph adapter | Optional StateGraph over retrieval/recommendation ports; writes remain approval-gated | CI-tested |
@@ -28,7 +30,7 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI increment at commit `1383e58e` reported **101 tests passed**, Ruff checks passed, and both synthetic demos completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
+The last fully verified baseline at commit `1383e58e` reported **101 tests passed**, Ruff checks passed, and both synthetic demos completed successfully. Subsequent dispatcher and projection increments are being revalidated in PostgreSQL 16 CI; do not treat them as verified until the latest run completes. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
 
 ## Explicitly not production-ready
 
