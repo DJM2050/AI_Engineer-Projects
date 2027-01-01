@@ -72,6 +72,8 @@ class OutboxDispatcher:
             if not all(isinstance(value, str) and value.strip()
                        for value in (account_ref, summary, priority)):
                 raise InvalidOutboxCommand("invalid_support_ticket_command")
+            if priority not in {"low", "normal", "high", "urgent"}:
+                raise InvalidOutboxCommand("unsupported_support_priority")
             receipt = connector.create_ticket(
                 account_ref, summary, priority, idempotency_key,
             )
