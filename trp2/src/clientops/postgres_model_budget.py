@@ -78,8 +78,27 @@ class PostgresModelBudgetStore:
             ).fetchone()
             if budget is None or budget["budget_limit_usd"] != budget_limit:
                 raise ValueError("model_budget_limit_conflict")
+            expired = conn.execute(
+                """UPDATE model_budget_reservations
+                   SET status='expired'
+                   WHERE tenant_id=%s AND period_start=%s
+                     AND status='pending' AND expires_at <= now()
+                   RETURNING reserved_cost_usd""",
+                (tenant, period_start),
+            ).fetchall()
+            expired_total = sum(
+                (row["reserved_cost_usd"] for row in expired), Decimal("0")
+            )
+            if expired_total:
+                conn.execute(
+                    """UPDATE tenant_model_budget_periods
+                       SET reserved_cost_usd=reserved_cost_usd - %s, updated_at=now()
+                       WHERE tenant_id=%s AND period_start=%s""",
+                    (expired_total, tenant, period_start),
+                )
+                budget["reserved_cost_usd"] -= expired_total
             existing = conn.execute(
-                """SELECT reservation_id, subject_id, reserved_cost_usd
+                """SELECT reservation_id, subject_id, reserved_cost_usd, status
                    FROM model_budget_reservations
                    WHERE tenant_id=%s AND trace_id=%s""",
                 (tenant, trace_id),
@@ -90,6 +109,8 @@ class PostgresModelBudgetStore:
                     or existing["reserved_cost_usd"] != estimated_cost
                 ):
                     raise ValueError("model_budget_trace_id_conflict")
+                if existing["status"] != "pending":
+                    raise ValueError("model_budget_trace_id_already_used")
                 return str(existing["reservation_id"])
             committed = budget["committed_cost_usd"]
             reserved = budget["reserved_cost_usd"]
@@ -140,8 +161,6 @@ class PostgresModelBudgetStore:
                 raise PermissionError("model_budget_reservation_principal_mismatch")
             if reservation["status"] != "pending":
                 raise PermissionError("model_budget_reservation_not_pending")
-            if reservation["reserved_cost_usd"] > 0 and actual_cost < 0:
-                raise ValueError("invalid_model_usage_cost")
             budget_exceeded = usage.budget_exceeded or actual_cost > reservation["reserved_cost_usd"]
             conn.execute(
                 """UPDATE model_budget_reservations
