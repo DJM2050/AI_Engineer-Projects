@@ -18,7 +18,9 @@ a second, potentially divergent state-transition implementation.
 7. Read access is separately gated by `cases:read` and the same tenant RLS boundary.
 
 Projection updates are incremental: after the first application, a repeat call with no new
-events applies zero events. The row lock serializes updates to an existing projection, and
+events applies zero events. The PostgreSQL event repository acquires a transaction-scoped
+per-case advisory lock before inserting, so repository writers allocate event sequences in
+serialized commit order. The projection row lock serializes updates to an existing projection, and
 the sequence guard prevents a stale snapshot from overwriting a projection that has already
 advanced further. If a projection is missing, the projector replays the full case stream to
 reconstruct it. The event log is never modified.
