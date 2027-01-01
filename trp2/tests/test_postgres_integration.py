@@ -1,6 +1,6 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -12,11 +12,12 @@ from clientops.connectors import MockCRM, MockSupport
 from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
-from clientops.oidc import PostgresMembershipResolver
+from clientops.oidc import OIDCAuthenticator, OIDCSettings, PostgresMembershipResolver
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_model_budget import PostgresModelBudgetStore
+from clientops.postgres_api import create_postgres_app
 from clientops.postgres_outbox import PostgresOutboxWorker
 from clientops.postgres_projection import PostgresCaseProjector
 from clientops.postgres_store import PostgresEventStore
@@ -556,3 +557,79 @@ def test_postgres_membership_resolver_enforces_subject_and_tenant_scope(tenants)
         resolver.require_membership("requester", tenant_b)
     with pytest.raises(PermissionError, match="active_tenant_membership_required"):
         resolver.require_membership("unknown-subject", tenant_a)
+
+
+
+class StaticSigningKey:
+    def __init__(self, key):
+        self.key = key
+
+
+class StaticSigningKeyResolver:
+    def __init__(self, key):
+        self.key = key
+
+    def get_signing_key_from_jwt(self, token):
+        return StaticSigningKey(self.key)
+
+
+def test_protected_postgres_api_uses_oidc_membership_and_tenant_rls(tenants):
+    tenant_a, tenant_b = tenants
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(UTC)
+    token = jwt.encode(
+        {
+            "iss": "https://identity.integration.test/",
+            "aud": "clientops-api",
+            "sub": "requester",
+            "iat": now,
+            "exp": now + timedelta(minutes=5),
+            "scope": "cases:write cases:read",
+        },
+        private_key,
+        algorithm="RS256",
+    )
+    authenticator = OIDCAuthenticator(
+        OIDCSettings(
+            "https://identity.integration.test/",
+            "clientops-api",
+            "https://identity.integration.test/.well-known/jwks.json",
+        ),
+        PostgresMembershipResolver(RUNTIME_DSN),
+        signing_key_resolver=StaticSigningKeyResolver(private_key.public_key()),
+    )
+    client = TestClient(create_postgres_app(
+        authenticator, PostgresEventStore(RUNTIME_DSN),
+    ))
+    idempotency_key = f"api-integration-{uuid4()}"
+    request_headers = {
+        "Authorization": f"Bearer {token}",
+        "X-Tenant-ID": tenant_a,
+        "Idempotency-Key": idempotency_key,
+    }
+    response = client.post(
+        "/cases",
+        headers=request_headers,
+        json={
+            "customer_ref": "SYNTH-API-1001",
+            "request_type": "onboarding",
+            "summary": "Authenticated PostgreSQL API integration case",
+        },
+    )
+    assert response.status_code == 201, response.text
+    case_id = response.json()["case_id"]
+    assert response.json()["case"]["status"] == "open"
+
+    read = client.get(
+        f"/cases/{case_id}/events",
+        headers={"Authorization": f"Bearer {token}", "X-Tenant-ID": tenant_a},
+    )
+    assert read.status_code == 200, read.text
+    assert read.json()["case"]["customer_ref"] == "SYNTH-API-1001"
+    assert len(read.json()["events"]) == 1
+
+    cross_tenant = client.get(
+        f"/cases/{case_id}/events",
+        headers={"Authorization": f"Bearer {token}", "X-Tenant-ID": tenant_b},
+    )
+    assert cross_tenant.status_code == 403
