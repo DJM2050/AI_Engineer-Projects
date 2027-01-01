@@ -13,6 +13,7 @@ from clientops.model_gateway import (
     ModelRequest,
 )
 from clientops.orchestration import EvidenceItem, Recommendation
+from clientops.redaction import PatternRedactor
 
 
 class TokenEstimator(Protocol):
@@ -48,6 +49,7 @@ class ModelBackedRecommender:
         max_output_tokens: int = 500,
         max_cost_usd: float = 0.01,
         token_estimator: TokenEstimator | None = None,
+        redactor: PatternRedactor | None = None,
     ) -> None:
         if (
             not model_name.strip() or max_output_tokens < 1
@@ -61,17 +63,17 @@ class ModelBackedRecommender:
         self.max_output_tokens = max_output_tokens
         self.max_cost_usd = max_cost_usd
         self.token_estimator = token_estimator or ApproximateTokenEstimator()
+        self.redactor = redactor or PatternRedactor()
 
     def recommend(
         self, request: str, evidence: tuple[EvidenceItem, ...]
     ) -> Recommendation:
         prompt_data = {
-            "request": request,
+            "request": self.redactor.redact(request).text,
             "evidence": [
                 {
                     "evidence_id": item.evidence_id,
-                    "source_ref": item.source_ref,
-                    "content": item.text,
+                    "content": self.redactor.redact(item.text).text,
                 }
                 for item in evidence
             ],
