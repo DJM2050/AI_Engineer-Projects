@@ -15,6 +15,8 @@ from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_model_budget import PostgresModelBudgetStore
+from clientops.postgres_projection import PostgresCaseProjector
+from clientops.postgres_store import PostgresEventStore
 from clientops.postgres_outbox import PostgresOutboxWorker
 
 psycopg = pytest.importorskip("psycopg")
@@ -71,6 +73,8 @@ def tenants():
             f"GRANT SELECT, INSERT, UPDATE ON action_approvals, action_execution_outbox "
             f"TO {runtime_role}"
         )
+        admin.execute(f"GRANT SELECT, INSERT ON case_events TO {runtime_role}")
+        admin.execute(f"GRANT SELECT, INSERT, UPDATE ON case_projection TO {runtime_role}")
         admin.execute(
             f"GRANT SELECT, INSERT, UPDATE ON tenant_model_budget_periods, "
             f"model_budget_reservations, model_usage_events TO {runtime_role}"
@@ -428,3 +432,45 @@ def test_postgres_outbox_dispatcher_executes_approved_command_and_persists_recei
     assert row[0] == "delivered"
     assert row[1]["system"] == "mock_crm"
     assert row[1]["external_id"] == "MOCK-00001"
+
+
+
+def test_postgres_case_projection_rebuilds_from_events_and_is_tenant_scoped(tenants):
+    tenant_a, tenant_b = tenants
+    writer = principal(tenant_a, "requester", {"cases:project", "cases:read"})
+    reader_other_tenant = principal(tenant_b, "tenant-b-reader", {"cases:read"})
+    events = PostgresEventStore(RUNTIME_DSN)
+    projector = PostgresCaseProjector(RUNTIME_DSN)
+    case_id = f"CASE-PROJECTION-{uuid4()}"
+
+    created = new_event(
+        case_id, EventType.CASE_CREATED,
+        {
+            "customer_ref": "SYNTH-PROJ-1001",
+            "request_type": "onboarding",
+            "summary": "Synthetic enterprise onboarding",
+        },
+        f"projection-created-{uuid4()}",
+    )
+    assert events.append(tenant_a, writer.subject, created)
+    first = projector.project_case(writer, case_id=case_id)
+    assert first.status == "open"
+    assert first.replayed_events == 1
+
+    proposed = new_event(
+        case_id, EventType.ACTION_PROPOSED,
+        {"tool_name": "crm.account.upsert", "payload": {"account_ref": "SYNTH-PROJ-1001"}},
+        f"projection-proposed-{uuid4()}",
+    )
+    assert events.append(tenant_a, writer.subject, proposed)
+    second = projector.project_case(writer, case_id=case_id)
+    assert second.status == "awaiting_approval"
+    assert second.last_event_sequence > first.last_event_sequence
+
+    repeated = projector.project_case(writer, case_id=case_id)
+    assert repeated.last_event_sequence == second.last_event_sequence
+    projected = projector.get_projection(writer, case_id=case_id)
+    assert projected["status"] == "awaiting_approval"
+    assert projected["customer_ref"] == "SYNTH-PROJ-1001"
+    assert projected["proposed_action"]["tool_name"] == "crm.account.upsert"
+    assert projector.get_projection(reader_other_tenant, case_id=case_id) is None
