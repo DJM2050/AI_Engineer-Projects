@@ -60,7 +60,7 @@ timeouts, reconciliation for uncertain outcomes and secret-safe error handling.
 
 ## Worker operating model
 
-The dispatcher is a library component, not a continuously running service. A production worker
+The dispatcher passes its configured connector set into destination-aware leasing. A CRM-only worker therefore does not lease support tickets and accidentally dead-letter them; each worker consumes only destinations for which it has an adapter. The dispatcher is a library component, not a continuously running service. A production worker
 should wrap `dispatch_batch` in a supervised process with:
 
 - a dedicated least-privilege worker identity scoped to one tenant or an explicitly reviewed
