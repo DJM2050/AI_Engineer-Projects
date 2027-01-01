@@ -8,7 +8,6 @@ from uuid import UUID
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
 
-
 _MONEY_QUANTUM = Decimal("0.00000001")
 
 
