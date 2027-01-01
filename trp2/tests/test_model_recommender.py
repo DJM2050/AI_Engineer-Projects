@@ -118,3 +118,21 @@ def test_invalid_recommender_budget_is_rejected():
     provider = FakeProvider(output())
     with pytest.raises(ValueError, match="invalid_model_recommender_configuration"):
         recommender(provider, max_cost_usd=float("inf"))
+
+def test_model_prompt_redacts_email_and_bearer_token_and_omits_source_uri():
+    provider = FakeProvider(output())
+    sensitive_evidence = (
+        EvidenceItem(
+            "ev-1", TENANT,
+            "Contact alice@example.com using Bearer abcdefghijklmnopqrstuvwxyz123456",
+            0.98, "https://signed.example.test/document?token=secret",
+        ),
+    )
+    recommender(provider).recommend("Request from bob@example.com", sensitive_evidence)
+    prompt = provider.calls[0][1]
+    assert "alice@example.com" not in prompt
+    assert "bob@example.com" not in prompt
+    assert "abcdefghijklmnopqrstuvwxyz123456" not in prompt
+    assert "signed.example.test" not in prompt
+    assert "[REDACTED_EMAIL]" in prompt
+    assert "[REDACTED_BEARER_TOKEN]" in prompt
