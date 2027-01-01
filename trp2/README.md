@@ -59,7 +59,8 @@ flowchart LR
 - `src/clientops/store.py` — append-only SQLite event store with idempotency.
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/postgres_approvals.py` — durable approval persistence and atomic approval-consume/outbox handoff with tenant-scoped RLS.
-- `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter; no external calls are made by this module.
+- `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter.
+- `src/clientops/outbox_dispatcher.py` — allowlisted CRM/support command dispatch, digest validation, bounded retries and idempotent replay after uncertain delivery.
 - `src/clientops/postgres_model_budget.py` — tenant-scoped monthly model cost reservation, settlement, release and stale-reservation expiry.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
@@ -99,7 +100,8 @@ flowchart LR
 - `migrations/postgresql/004_outbox_external_receipt.sql` — JSONB connector receipt persisted with outbox delivery.
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
-- `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle and tenant-isolation integration test (enabled in CI).
+- `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM dispatch integration tests (enabled in CI).
+- `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, retry and uncertain-delivery tests.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 - `docs/IMPLEMENTATION_STATUS.md` — verified capabilities, CI evidence and explicit production gaps.
