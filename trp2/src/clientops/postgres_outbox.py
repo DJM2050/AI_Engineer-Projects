@@ -61,6 +61,7 @@ class PostgresOutboxWorker:
         batch_size: int = 10,
         max_attempts: int = 5,
         lease_duration: timedelta = timedelta(minutes=2),
+        destinations: frozenset[str] | None = None,
     ) -> list[OutboxCommand]:
         principal.require("outbox:lease")
         if not worker_id.strip() or not 1 <= batch_size <= 100:
@@ -69,6 +70,11 @@ class PostgresOutboxWorker:
             raise ValueError("invalid_max_attempts")
         if lease_duration.total_seconds() <= 0:
             raise ValueError("lease_duration_must_be_positive")
+        selected_destinations = self.allowed_destinations
+        if destinations is not None:
+            selected_destinations = selected_destinations.intersection(destinations)
+        if not selected_destinations:
+            return []
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
@@ -102,7 +108,7 @@ class PostgresOutboxWorker:
                    RETURNING outbox.outbox_id, outbox.approval_id, outbox.action_id,
                              outbox.destination, outbox.command, outbox.attempts,
                              outbox.lease_expires_at""",
-                (tenant, sorted(self.allowed_destinations), max_attempts,
+                (tenant, sorted(selected_destinations), max_attempts,
                  batch_size, worker_id, lease_duration),
             ).fetchall()
         result = []
