@@ -296,6 +296,8 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
             estimated_cost_usd=Decimal("0.00500000"),
         )
 
+    store.mark_inference_started(requester, reservation_id=reservation_id)
+
     usage = ModelUsage(
         model_name="synthetic-model",
         provider_name="mock",
