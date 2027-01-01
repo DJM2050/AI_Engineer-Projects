@@ -12,6 +12,8 @@
 | FastAPI case API and event lifecycle | Automated API and domain tests | Implemented local reference |
 | SQLite event store | Append-only/idempotency tests | Implemented local reference |
 | PostgreSQL tenant schema | Migrations 001–004 applied in PostgreSQL 16 CI | CI integration-tested |
+| OIDC JWT verifier | Asymmetric algorithm allowlist, JWKS, issuer/audience/expiry validation and scope extraction | Unit-tested with generated RSA keys |
+| Tenant membership resolver | Subject-scoped RLS lookup, active membership and cross-tenant denial | PostgreSQL 16 CI integration-tested |
 | Tenant-scoped approval ledger | Payload digest, expiry and separation-of-duties tests | CI integration-tested |
 | Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
@@ -31,13 +33,13 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI run at commit `f347e3fa` reported **117 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, incremental CQRS projection checkpoints and per-case serialized event appends, model budget reservation/settlement and append-only usage protection.
+The verified CI run at commit `729dae65` reported **126 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, subject-scoped membership resolution, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, incremental CQRS projection checkpoints and per-case serialized event appends, model budget reservation/settlement and append-only usage protection.
 
 ## Explicitly not production-ready
 
 The repository is not a live client deployment. The following are still required:
 
-1. **Identity:** implement and security-test OIDC/JWT signature, issuer, audience, expiry, key rotation and tenant-membership verification; wire trusted principals into API dependencies.
+1. **Identity:** wire the tested OIDC verifier and tenant-membership resolver into FastAPI request dependencies; add provider-specific claim mapping, JWKS availability/rotation tests and authentication error mapping.
 2. **API integration:** connect durable PostgreSQL approval/outbox services to authenticated API routes and remove any production reliance on the in-memory approval ledger.
 3. **Worker operations:** implement the continuously running connector worker, destination adapters, observability, dead-letter replay and downstream idempotency reconciliation.
 4. **AI orchestration:** connect an approved real provider to the tested model gateway/recommender, wire the monthly budget ledger into every invocation, and add durable LangGraph checkpointing. Current provider tests use a mock; there is no real LLM inference.
