@@ -64,7 +64,8 @@ flowchart LR
 - `src/clientops/outbox_dispatcher.py` — allowlisted CRM/support command dispatch, digest validation, bounded retries and idempotent replay after uncertain delivery.
 - `src/clientops/postgres_model_budget.py` — tenant-scoped monthly model cost reservation, settlement, release and stale-reservation expiry.
 - `src/clientops/identity.py` — trusted principal contract and scope checks.
-- `src/clientops/oidc.py` — asymmetric JWT verification, JWKS key resolution and subject-scoped PostgreSQL tenant membership checks; FastAPI middleware wiring remains pending.
+- `src/clientops/oidc.py` — asymmetric JWT verification, JWKS key resolution and subject-scoped PostgreSQL tenant membership checks.
+- `src/clientops/auth_dependencies.py` — FastAPI Bearer-token dependency with tenant context validation and 400/401/403/503 error mapping; existing local demo routes remain unprotected.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
@@ -108,6 +109,7 @@ flowchart LR
 - `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, destination-aware leasing, retry and uncertain-delivery tests.
 - `tests/test_postgres_projection.py` — projector scope and input validation tests.
 - `tests/test_oidc.py` — generated-key JWT signature, issuer, audience, expiry, scope and tenant membership tests.
+- `tests/test_auth_dependencies.py` — FastAPI bearer-token extraction, tenant header and auth error mapping tests.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
@@ -183,7 +185,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Wire the tested OIDC verifier and tenant membership resolver into FastAPI request dependencies, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
+- Apply the tested OIDC request dependency to protected FastAPI routes and replace the local SQLite demo store with authenticated PostgreSQL service wiring, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
 - Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
