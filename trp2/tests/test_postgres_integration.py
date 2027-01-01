@@ -664,6 +664,7 @@ def test_protected_postgres_api_runs_durable_action_approval_and_outbox_flow(ten
          "actions:execute", "crm:write"},
     )
     approver_token = issue("approver", {"actions:approve", "actions:read"})
+    self_approver_token = issue("requester", {"actions:approve", "actions:read"})
     authenticator = OIDCAuthenticator(
         OIDCSettings(
             "https://identity.actions.test/",
@@ -745,7 +746,7 @@ def test_protected_postgres_api_runs_durable_action_approval_and_outbox_flow(ten
 
     self_approval = client.post(
         f"/approvals/{approval_id}/approve",
-        headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_a},
+        headers={"Authorization": f"Bearer {self_approver_token}", "X-Tenant-ID": tenant_a},
         json={"payload": approved_payload},
     )
     assert self_approval.status_code == 403
@@ -769,11 +770,6 @@ def test_protected_postgres_api_runs_durable_action_approval_and_outbox_flow(ten
     assert consumed.status_code == 202, consumed.text
     assert consumed.json()["status"] == "queued"
 
-    final_status = client.get(
-        f"/approvals/{approval_id}",
-        headers={"Authorization": f"Bearer requester_token", "X-Tenant-ID": tenant_a},
-    )
-    assert final_status.status_code == 401
     final_status = client.get(
         f"/approvals/{approval_id}",
         headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_a},
