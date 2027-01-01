@@ -16,8 +16,9 @@
 | Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
-| Destination-aware outbox dispatch | Allowlisted CRM/support adapters, payload digest validation, receipt persistence and connector-specific leasing | Implemented; latest CI validation pending |
-| CQRS case projection | Rebuild from append-only events, tenant-scoped upsert and stale-snapshot guard | Implemented; latest CI validation pending |
+| Destination-aware outbox dispatch | Allowlisted CRM/support adapters, payload digest validation, receipt persistence and connector-specific leasing | PostgreSQL 16 CI integration-tested |
+| CQRS case projection | Rebuild from append-only events, tenant-scoped upsert and stale-snapshot guard | PostgreSQL 16 CI integration-tested |
+| Monthly model budget ledger | Admin-provisioned tenant limits, serialized reservations, settlement, release and append-only usage | PostgreSQL 16 CI integration-tested |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
 | LangGraph adapter | Optional StateGraph over retrieval/recommendation ports; writes remain approval-gated | CI-tested |
@@ -30,7 +31,7 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The last fully verified baseline at commit `1383e58e` reported **101 tests passed**, Ruff checks passed, and both synthetic demos completed successfully. Subsequent dispatcher and projection increments are being revalidated in PostgreSQL 16 CI; do not treat them as verified until the latest run completes. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
+The verified CI run at commit `42e03643` reported **117 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, CQRS projection rebuilds, model budget reservation/settlement and append-only usage protection.
 
 ## Explicitly not production-ready
 
