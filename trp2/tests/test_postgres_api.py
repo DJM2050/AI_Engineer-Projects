@@ -69,7 +69,7 @@ def test_postgres_api_requires_verified_identity_and_case_write_scope():
     response = client.post(
         "/cases", headers=headers(TENANT_A), json=payload(),
     )
-    assert response.status_code == 403
+    assert response.status_code == 403, response.text
 
     response = client.post(
         "/cases",
@@ -84,7 +84,7 @@ def test_postgres_api_creates_and_reads_tenant_scoped_case():
     response = client.post(
         "/cases", headers=headers(TENANT_A), json=payload(),
     )
-    assert response.status_code == 201
+    assert response.status_code == 201, response.text
     body = response.json()
     assert body["created"] is True
     assert body["case"]["status"] == "open"
@@ -106,6 +106,9 @@ def test_postgres_api_idempotency_is_stable_across_retries_and_tenant_scoped():
     replayed = client.post("/cases", headers=headers(TENANT_A), json=payload())
     other_tenant = client.post("/cases", headers=headers(TENANT_B), json=payload())
 
+    assert first.status_code == 201, first.text
+    assert replayed.status_code == 201, replayed.text
+    assert other_tenant.status_code == 201, other_tenant.text
     assert first.json()["case_id"] == replayed.json()["case_id"]
     assert replayed.json()["created"] is False
     assert other_tenant.status_code == 201
@@ -115,7 +118,8 @@ def test_postgres_api_idempotency_is_stable_across_retries_and_tenant_scoped():
 
 def test_postgres_api_rejects_idempotency_key_reuse_with_changed_payload():
     client, _ = client_for({"cases:write"})
-    assert client.post("/cases", headers=headers(TENANT_A), json=payload()).status_code == 201
+    first = client.post("/cases", headers=headers(TENANT_A), json=payload())
+    assert first.status_code == 201, first.text
     changed = client.post(
         "/cases", headers=headers(TENANT_A), json=payload("Different request"),
     )
