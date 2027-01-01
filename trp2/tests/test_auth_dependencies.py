@@ -1,9 +1,10 @@
+from typing import Annotated
+
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from clientops.auth_dependencies import create_oidc_principal_dependency
 from clientops.identity import AuthenticatedPrincipal
-
 
 TENANT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
@@ -32,7 +33,9 @@ def client_for(authenticator):
     principal_dependency = create_oidc_principal_dependency(authenticator)
 
     @app.get("/protected")
-    async def protected(principal=Depends(principal_dependency)):
+    async def protected(
+        principal: Annotated[AuthenticatedPrincipal, Depends(principal_dependency)],
+    ):
         return {"subject": principal.subject, "tenant_id": principal.tenant_id}
 
     return TestClient(app)
