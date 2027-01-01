@@ -54,47 +54,48 @@ def new_event(
     )
 
 
+def apply_event(state: CaseState | None, event: CaseEvent) -> CaseState:
+    """Apply one validated event to a case state; shared by replay and projections."""
+    from dataclasses import replace
+
+    if event.event_type == EventType.CASE_CREATED:
+        if state is not None:
+            raise ValueError("duplicate_case_created")
+        return CaseState(
+            case_id=event.case_id,
+            status="open",
+            customer_ref=str(event.payload["customer_ref"]),
+            request_type=str(event.payload["request_type"]),
+            summary=str(event.payload["summary"]),
+        )
+    if state is None:
+        raise ValueError("case_must_be_created_first")
+    if event.case_id != state.case_id:
+        raise ValueError("event_case_mismatch")
+    if event.event_type == EventType.EXTRACTION_COMPLETED:
+        return replace(state, status="extracted")
+    if event.event_type == EventType.ACTION_PROPOSED:
+        if state.status not in {"open", "extracted"}:
+            raise ValueError("action_cannot_be_proposed_in_current_state")
+        return replace(state, status="awaiting_approval", proposed_action=event.payload)
+    if event.event_type == EventType.ACTION_APPROVED:
+        if state.status != "awaiting_approval":
+            raise ValueError("approval_requires_pending_action")
+        return replace(state, status="approved", approval_id=str(event.payload["approval_id"]))
+    if event.event_type == EventType.ACTION_REJECTED:
+        if state.status != "awaiting_approval":
+            raise ValueError("rejection_requires_pending_action")
+        return replace(state, status="rejected")
+    raise ValueError("unsupported_case_event_type")
+
+
 def replay(case_id: str, events: list[CaseEvent]) -> CaseState:
     if not events:
         raise ValueError("case_not_found")
-
     state: CaseState | None = None
     for event in events:
         if event.case_id != case_id:
             raise ValueError("event_case_mismatch")
-
-        if event.event_type == EventType.CASE_CREATED:
-            if state is not None:
-                raise ValueError("duplicate_case_created")
-            state = CaseState(
-                case_id=case_id,
-                status="open",
-                customer_ref=str(event.payload["customer_ref"]),
-                request_type=str(event.payload["request_type"]),
-                summary=str(event.payload["summary"]),
-            )
-        elif state is None:
-            raise ValueError("case_must_be_created_first")
-        elif event.event_type == EventType.EXTRACTION_COMPLETED:
-            state = CaseState(**{**state.__dict__, "status": "extracted"})
-        elif event.event_type == EventType.ACTION_PROPOSED:
-            if state.status not in {"open", "extracted"}:
-                raise ValueError("action_cannot_be_proposed_in_current_state")
-            state = CaseState(
-                **{**state.__dict__, "status": "awaiting_approval",
-                   "proposed_action": event.payload}
-            )
-        elif event.event_type == EventType.ACTION_APPROVED:
-            if state.status != "awaiting_approval":
-                raise ValueError("approval_requires_pending_action")
-            state = CaseState(
-                **{**state.__dict__, "status": "approved",
-                   "approval_id": str(event.payload["approval_id"])}
-            )
-        elif event.event_type == EventType.ACTION_REJECTED:
-            if state.status != "awaiting_approval":
-                raise ValueError("rejection_requires_pending_action")
-            state = CaseState(**{**state.__dict__, "status": "rejected"})
-
+        state = apply_event(state, event)
     assert state is not None
     return state
