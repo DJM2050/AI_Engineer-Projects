@@ -72,9 +72,11 @@ A FastAPI request dependency is also implemented in `src/clientops/auth_dependen
 extracts Bearer credentials and `X-Tenant-ID`, returns only the verified principal to route code,
 and maps invalid credentials to 401, missing membership to 403, provider/JWKS outages to 503 and
 invalid tenant context to 400. The separate `src/clientops/postgres_api.py` factory applies the dependency to tenant-scoped case
-creation and event-read routes backed by `PostgresEventStore`. The existing local SQLite demo
-routes remain an unauthenticated development reference. The protected factory still needs live
-PostgreSQL route integration tests, approval/action endpoints, production deployment configuration,
-request identity propagation and operational hardening.
+creation and event-read routes backed by `PostgresEventStore`, plus policy-gated action proposals,
+separated approval and outbox handoff when the durable approval store and action runtime are
+provided. PostgreSQL 16 CI exercises the OIDC-protected case and approval lifecycle end to end.
+The existing local SQLite demo routes remain an unauthenticated development reference. Production
+still requires provider-specific configuration, deployment wiring, vendor connectors, worker
+operations, monitoring and independent security review.
 Before production, add provider-specific claim mapping, key-rotation/availability tests, rate
 limits, security logging without token contents, and an independent authentication review.
