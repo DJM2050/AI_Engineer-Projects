@@ -1,5 +1,7 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -10,6 +12,8 @@ from clientops.identity import AuthenticatedPrincipal
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_outbox import PostgresOutboxWorker
+from clientops.postgres_model_budget import PostgresModelBudgetStore
+from clientops.model_gateway import DataClassification, ModelUsage
 
 psycopg = pytest.importorskip("psycopg")
 
@@ -40,6 +44,10 @@ def tenants():
             prepare=False,
         )
         admin.execute(
+            (root / "migrations/postgresql/003_model_cost_governance.sql").read_text(),
+            prepare=False,
+        )
+        admin.execute(
             f"""DO $$ BEGIN
                 IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{runtime_role}') THEN
                     CREATE ROLE {runtime_role} LOGIN PASSWORD '{password}'
@@ -56,6 +64,10 @@ def tenants():
         admin.execute(
             f"GRANT SELECT, INSERT, UPDATE ON action_approvals, action_execution_outbox "
             f"TO {runtime_role}"
+        )
+        admin.execute(
+            f"GRANT SELECT, INSERT, UPDATE ON tenant_model_budget_periods, "
+            f"model_budget_reservations, model_usage_events TO {runtime_role}"
         )
         admin.execute(
             "INSERT INTO tenants (tenant_id, tenant_key, display_name) VALUES (%s, %s, %s), (%s, %s, %s)",
@@ -208,3 +220,102 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
 
     with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
         store.consume_to_outbox(requester, approval_id=approval_id, destination="crm")
+
+
+def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants):
+    tenant_a, tenant_b = tenants
+    requester = principal(tenant_a, "model-user", {"model:invoke"})
+    budget_admin = principal(tenant_a, "budget-admin", {"model:budget:manage"})
+    period = date(2027, 1, 1)
+    store = PostgresModelBudgetStore(RUNTIME_DSN)
+    trace = f"budget-{uuid4()}"
+
+    reservation_id = store.reserve(
+        requester, trace_id=trace, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+        estimated_cost_usd=Decimal("0.00600000"),
+    )
+    assert store.reserve(
+        requester, trace_id=trace, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+        estimated_cost_usd=Decimal("0.00600000"),
+    ) == reservation_id
+
+    with pytest.raises(PermissionError, match="tenant_model_budget_exceeded"):
+        store.reserve(
+            requester, trace_id=f"over-{uuid4()}", period_start=period,
+            budget_limit_usd=Decimal("0.01000000"),
+            estimated_cost_usd=Decimal("0.00500000"),
+        )
+
+    usage = ModelUsage(
+        model_name="synthetic-model",
+        provider_name="mock",
+        trace_id=trace,
+        input_tokens=100,
+        output_tokens=40,
+        cost_usd=0.004,
+        budget_exceeded=False,
+    )
+    usage_id = store.settle(
+        requester, reservation_id=reservation_id, usage=usage,
+        classification=DataClassification.INTERNAL,
+    )
+    assert usage_id
+    with pytest.raises(PermissionError, match="reservation_not_pending"):
+        store.settle(
+            requester, reservation_id=reservation_id, usage=usage,
+            classification=DataClassification.INTERNAL,
+        )
+
+    release_trace = f"release-{uuid4()}"
+    release_id = store.reserve(
+        requester, trace_id=release_trace, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+        estimated_cost_usd=Decimal("0.00300000"),
+    )
+    assert store.release(requester, reservation_id=release_id) is True
+    assert store.release(requester, reservation_id=release_id) is False
+
+    expiry_trace = f"expire-{uuid4()}"
+    expiry_id = store.reserve(
+        requester, trace_id=expiry_trace, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+        estimated_cost_usd=Decimal("0.00200000"),
+        ttl=timedelta(minutes=1),
+    )
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
+        admin.execute(
+            "UPDATE model_budget_reservations SET expires_at=now() - interval '1 second' "
+            "WHERE reservation_id=%s", (expiry_id,),
+        )
+    assert store.expire_stale(budget_admin, period_start=period) == Decimal("0.00200000")
+    with pytest.raises(ValueError, match="trace_id_already_used"):
+        store.reserve(
+            requester, trace_id=expiry_trace, period_start=period,
+            budget_limit_usd=Decimal("0.01000000"),
+            estimated_cost_usd=Decimal("0.00200000"),
+        )
+
+    other_tenant = principal(tenant_b, "model-user-b", {"model:invoke"})
+    with pytest.raises(ValueError, match="reservation_not_found"):
+        store.settle(
+            other_tenant, reservation_id=reservation_id, usage=usage,
+            classification=DataClassification.INTERNAL,
+        )
+
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        budget = conn.execute(
+            """SELECT committed_cost_usd, reserved_cost_usd
+               FROM tenant_model_budget_periods
+               WHERE tenant_id=%s AND period_start=%s""",
+            (tenant_a, period),
+        ).fetchone()
+        assert budget == (Decimal("0.00400000"), Decimal("0E-8"))
+        with pytest.raises(psycopg.Error):
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE model_usage_events SET cost_usd=0 WHERE usage_id=%s",
+                    (usage_id,),
+                )
