@@ -31,14 +31,17 @@ Do not assume that route allowlisting alone satisfies a client's privacy or resi
 - No tokenizer is bundled; callers supply a conservative token estimate.
 - No aggregate tenant/day/month budget ledger exists yet.
 - Actual cost overrun can only be detected after a provider has already served the request.
-- Prompt redaction, provider retention terms, region pinning and content-safety review remain
-  integration gates.
+- The default redactor covers common email, bearer, AWS/GitHub token and private-key patterns; it
+  is not a full DLP system. Phone numbers, client-specific identifiers and contextual PII require
+  a client-approved DLP policy. Direct ModelGateway callers must redact their own prompts.
+- Provider retention terms, region pinning and content-safety review remain integration gates.
 - Model output is untrusted and must pass schema, evidence and policy validation before any action.
 
 ## Extension path
 
 Implement vendor adapters behind `ModelProvider`, add provider-specific tokenization and retry
 semantics, and emit usage events to a durable tenant budget ledger. `src/clientops/model_recommender.py` now provides a JSON-constrained recommender port that calls
-the gateway, rejects malformed or incomplete output, and fails closed on actual cost overrun.
+the gateway, applies baseline pattern redaction to request/evidence text, omits source URIs from
+prompts, rejects malformed or incomplete output, and fails closed on actual cost overrun.
 The LangGraph recommender node can use this adapter; its output still passes through evidence
 verification and the existing action policy. Never let the model select an unallowlisted route or authorize a connector call.
