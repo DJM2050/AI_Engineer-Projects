@@ -78,25 +78,6 @@ class PostgresModelBudgetStore:
             ).fetchone()
             if budget is None or budget["budget_limit_usd"] != budget_limit:
                 raise ValueError("model_budget_limit_conflict")
-            expired = conn.execute(
-                """UPDATE model_budget_reservations
-                   SET status='expired'
-                   WHERE tenant_id=%s AND period_start=%s
-                     AND status='pending' AND expires_at <= now()
-                   RETURNING reserved_cost_usd""",
-                (tenant, period_start),
-            ).fetchall()
-            expired_total = sum(
-                (row["reserved_cost_usd"] for row in expired), Decimal("0")
-            )
-            if expired_total:
-                conn.execute(
-                    """UPDATE tenant_model_budget_periods
-                       SET reserved_cost_usd=reserved_cost_usd - %s, updated_at=now()
-                       WHERE tenant_id=%s AND period_start=%s""",
-                    (expired_total, tenant, period_start),
-                )
-                budget["reserved_cost_usd"] -= expired_total
             existing = conn.execute(
                 """SELECT reservation_id, subject_id, reserved_cost_usd, status
                    FROM model_budget_reservations
@@ -112,9 +93,10 @@ class PostgresModelBudgetStore:
                 if existing["status"] != "pending":
                     raise ValueError("model_budget_trace_id_already_used")
                 return str(existing["reservation_id"])
-            committed = budget["committed_cost_usd"]
-            reserved = budget["reserved_cost_usd"]
-            if committed + reserved + estimated_cost > budget_limit:
+            if (
+                budget["committed_cost_usd"] + budget["reserved_cost_usd"] + estimated_cost
+                > budget_limit
+            ):
                 raise PermissionError("tenant_model_budget_exceeded")
             row = conn.execute(
                 """INSERT INTO model_budget_reservations
@@ -122,8 +104,7 @@ class PostgresModelBudgetStore:
                     reserved_cost_usd, expires_at)
                    VALUES (%s, %s, %s, %s, %s, now() + %s)
                    RETURNING reservation_id""",
-                (tenant, period_start, trace_id, principal.subject,
-                 estimated_cost, ttl),
+                (tenant, period_start, trace_id, principal.subject, estimated_cost, ttl),
             ).fetchone()
             conn.execute(
                 """UPDATE tenant_model_budget_periods
@@ -161,7 +142,9 @@ class PostgresModelBudgetStore:
                 raise PermissionError("model_budget_reservation_principal_mismatch")
             if reservation["status"] != "pending":
                 raise PermissionError("model_budget_reservation_not_pending")
-            budget_exceeded = usage.budget_exceeded or actual_cost > reservation["reserved_cost_usd"]
+            budget_exceeded = (
+                usage.budget_exceeded or actual_cost > reservation["reserved_cost_usd"]
+            )
             conn.execute(
                 """UPDATE model_budget_reservations
                    SET status='settled', actual_cost_usd=%s, settled_at=now()
@@ -174,7 +157,10 @@ class PostgresModelBudgetStore:
                        committed_cost_usd=committed_cost_usd + %s,
                        updated_at=now()
                    WHERE tenant_id=%s AND period_start=%s""",
-                (reservation["reserved_cost_usd"], actual_cost, tenant, reservation["period_start"]),
+                (
+                    reservation["reserved_cost_usd"], actual_cost,
+                    tenant, reservation["period_start"],
+                ),
             )
             row = conn.execute(
                 """INSERT INTO model_usage_events
@@ -183,9 +169,11 @@ class PostgresModelBudgetStore:
                     cost_usd, budget_exceeded)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                    RETURNING usage_id""",
-                (tenant, reservation_id, usage.trace_id, principal.subject,
-                 usage.model_name, usage.provider_name, classification.value,
-                 usage.input_tokens, usage.output_tokens, actual_cost, budget_exceeded),
+                (
+                    tenant, reservation_id, usage.trace_id, principal.subject,
+                    usage.model_name, usage.provider_name, classification.value,
+                    usage.input_tokens, usage.output_tokens, actual_cost, budget_exceeded,
+                ),
             ).fetchone()
             return str(row["usage_id"])
 
@@ -220,6 +208,49 @@ class PostgresModelBudgetStore:
                 """UPDATE tenant_model_budget_periods
                    SET reserved_cost_usd=reserved_cost_usd - %s, updated_at=now()
                    WHERE tenant_id=%s AND period_start=%s""",
-                (reservation["reserved_cost_usd"], tenant, reservation["period_start"]),
+                (
+                    reservation["reserved_cost_usd"], tenant,
+                    reservation["period_start"],
+                ),
             )
             return True
+
+    def expire_stale(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        period_start: date,
+    ) -> Decimal:
+        """Expire abandoned reservations; restricted to budget administrators."""
+        principal.require("model:budget:manage")
+        tenant = self._tenant(principal.tenant_id)
+        if period_start.day != 1:
+            raise ValueError("invalid_model_budget_period")
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            budget = conn.execute(
+                """SELECT reserved_cost_usd FROM tenant_model_budget_periods
+                   WHERE tenant_id=%s AND period_start=%s FOR UPDATE""",
+                (tenant, period_start),
+            ).fetchone()
+            if budget is None:
+                return Decimal("0")
+            expired = conn.execute(
+                """UPDATE model_budget_reservations
+                   SET status='expired'
+                   WHERE tenant_id=%s AND period_start=%s
+                     AND status='pending' AND expires_at <= now()
+                   RETURNING reserved_cost_usd""",
+                (tenant, period_start),
+            ).fetchall()
+            expired_total = sum(
+                (row["reserved_cost_usd"] for row in expired), Decimal("0")
+            )
+            if expired_total:
+                conn.execute(
+                    """UPDATE tenant_model_budget_periods
+                       SET reserved_cost_usd=reserved_cost_usd - %s, updated_at=now()
+                       WHERE tenant_id=%s AND period_start=%s""",
+                    (expired_total, tenant, period_start),
+                )
+            return expired_total
