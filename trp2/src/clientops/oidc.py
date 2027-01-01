@@ -73,7 +73,7 @@ class OIDCAuthenticator:
             except ImportError as exc:
                 raise RuntimeError("install clientops-intelligence[auth]") from exc
             signing_key_resolver = jwt.PyJWKClient(
-                settings.jwks_url, cache_keys=True, lifespan=300,
+                settings.jwks_url, cache_keys=False, lifespan=300,
             )
         self.signing_key_resolver = signing_key_resolver
 
