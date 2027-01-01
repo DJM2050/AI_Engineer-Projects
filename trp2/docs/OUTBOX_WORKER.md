@@ -56,3 +56,25 @@ idempotency can return its original receipt rather than create a duplicate.
 The included CRM and support adapters are in-memory mocks. The dispatcher does not prove delivery
 semantics for a real SaaS connector; each production adapter must implement durable idempotency,
 timeouts, reconciliation for uncertain outcomes and secret-safe error handling.
+
+
+## Worker operating model
+
+The dispatcher is a library component, not a continuously running service. A production worker
+should wrap `dispatch_batch` in a supervised process with:
+
+- a dedicated least-privilege worker identity scoped to one tenant or an explicitly reviewed
+  multi-tenant service boundary;
+- bounded batch size, lease duration, concurrency and retry delay, with jitter on transient retries;
+- graceful shutdown that stops leasing new work and allows in-flight calls to finish within their
+  connector timeout;
+- metrics for leased, delivered, retried, dead-lettered and lease-lost counts, plus queue age,
+  attempt count and connector latency;
+- alerts for growing queue age, repeated dead letters, lease churn and connector error rates;
+- a restricted dead-letter inspection/replay procedure that preserves the original idempotency key
+  and records operator, reason and replay correlation ID.
+
+Do not log raw command payloads, credentials, customer documents or connector responses by default.
+Persist only the minimum receipt required for reconciliation. Apply per-destination timeouts and
+rate limits in each real connector adapter. The current mock adapters and CI tests do not validate
+vendor quotas, network partition behavior, credential rotation or downstream idempotency durability.
