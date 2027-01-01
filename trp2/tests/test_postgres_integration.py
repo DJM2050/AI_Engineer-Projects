@@ -318,3 +318,39 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
                 "UPDATE model_usage_events SET cost_usd=0 WHERE usage_id=%s",
                 (usage_id,),
             )
+
+
+
+def test_postgres_monthly_budget_serializes_concurrent_reservations(tenants):
+    tenant_a, _ = tenants
+    actor = principal(tenant_a, "parallel-budget-user", {"model:invoke"})
+    store = PostgresModelBudgetStore(RUNTIME_DSN)
+    period = date(2027, 2, 1)
+
+    def reserve(trace_id):
+        try:
+            return store.reserve(
+                actor, trace_id=trace_id, period_start=period,
+                budget_limit_usd=Decimal("0.01000000"),
+                estimated_cost_usd=Decimal("0.00700000"),
+            )
+        except PermissionError:
+            return "denied"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [
+            pool.submit(reserve, f"parallel-budget-{uuid4()}"),
+            pool.submit(reserve, f"parallel-budget-{uuid4()}"),
+        ]
+        results = [future.result() for future in futures]
+    assert results.count("denied") == 1
+    assert sum(result != "denied" for result in results) == 1
+
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        reserved = conn.execute(
+            """SELECT reserved_cost_usd FROM tenant_model_budget_periods
+               WHERE tenant_id=%s AND period_start=%s""",
+            (tenant_a, period),
+        ).fetchone()[0]
+    assert reserved == Decimal("0.00700000")
