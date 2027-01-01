@@ -906,3 +906,70 @@ def test_budgeted_model_gateway_reserves_and_settles_postgres_monthly_budget(ten
     assert budget[1] == Decimal("0E-8")
     assert usage[0] == "synthetic-budget-model"
     assert usage[2:4] == (100, 40)
+
+
+
+def test_model_budget_admin_reconciles_uncertain_pending_reservations(tenants):
+    _, tenant_b = tenants
+    admin = principal(tenant_b, "budget-reconciler", {"model:budget:manage"})
+    invoker = principal(tenant_b, "model-invoker", {"model:invoke"})
+    ordinary = principal(tenant_b, "ordinary-user", {"model:invoke"})
+    period = date(2027, 2, 1)
+    store = PostgresModelBudgetStore(RUNTIME_DSN)
+    store.configure_budget(
+        admin, period_start=period, budget_limit_usd=Decimal("0.01000000"),
+    )
+
+    billed_trace = f"reconcile-billed-{uuid4()}"
+    billed_reservation = store.reserve(
+        invoker, trace_id=billed_trace, period_start=period,
+        estimated_cost_usd=Decimal("0.00200000"),
+    )
+    usage = ModelUsage(
+        model_name="synthetic-reconciled-model",
+        provider_name="mock-provider",
+        trace_id=billed_trace,
+        input_tokens=120,
+        output_tokens=40,
+        cost_usd=0.0015,
+        budget_exceeded=False,
+    )
+    usage_id = store.reconcile_pending(
+        admin,
+        reservation_id=billed_reservation,
+        usage=usage,
+        classification=DataClassification.INTERNAL,
+    )
+    assert usage_id
+
+    released_trace = f"reconcile-release-{uuid4()}"
+    released_reservation = store.reserve(
+        invoker, trace_id=released_trace, period_start=period,
+        estimated_cost_usd=Decimal("0.00100000"),
+    )
+    with pytest.raises(PermissionError, match="required_scope_missing"):
+        store.reconcile_pending(ordinary, reservation_id=released_reservation)
+    assert store.reconcile_pending(
+        admin, reservation_id=released_reservation,
+    ) == "released"
+
+    with psycopg.connect(ADMIN_DSN) as conn:
+        budget = conn.execute(
+            """SELECT committed_cost_usd, reserved_cost_usd
+               FROM tenant_model_budget_periods
+               WHERE tenant_id=%s AND period_start=%s""",
+            (tenant_b, period),
+        ).fetchone()
+        billed = conn.execute(
+            """SELECT subject_id, cost_usd FROM model_usage_events
+               WHERE tenant_id=%s AND usage_id=%s""",
+            (tenant_b, usage_id),
+        ).fetchone()
+        released = conn.execute(
+            """SELECT status FROM model_budget_reservations
+               WHERE tenant_id=%s AND reservation_id=%s""",
+            (tenant_b, released_reservation),
+        ).fetchone()
+    assert budget == (Decimal("0.00150000"), Decimal("0E-8"))
+    assert billed == ("model-invoker", Decimal("0.00150000"))
+    assert released[0] == "released"
