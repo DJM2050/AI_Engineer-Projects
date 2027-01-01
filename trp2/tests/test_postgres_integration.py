@@ -12,10 +12,13 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from clientops.agent_runtime import ActionRuntime
+from clientops.budgeted_model_gateway import BudgetedModelGateway
 from clientops.connectors import MockCRM, MockSupport
 from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
-from clientops.model_gateway import DataClassification, ModelUsage
+from clientops.model_gateway import (
+    DataClassification, ModelGateway, ModelRequest, ModelResponse, ModelRoute, ModelUsage,
+)
 from clientops.oidc import OIDCAuthenticator, OIDCSettings, PostgresMembershipResolver
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
@@ -833,3 +836,62 @@ def test_postgres_approval_expiry_transitions_pending_and_approved_states(tenant
             requester, approval_id=consumed_id, destination="crm",
         )
     assert store.get_status(requester, approval_id=consumed_id)["status"] == "expired"
+
+
+
+class IntegrationModelProvider:
+    def complete(self, model_name, prompt, max_output_tokens):
+        return ModelResponse("Synthetic budgeted response", 100, 40)
+
+
+def test_budgeted_model_gateway_reserves_and_settles_postgres_monthly_budget(tenants):
+    _, tenant_b = tenants
+    admin = principal(tenant_b, "model-budget-admin", {"model:budget:manage"})
+    invoker = principal(tenant_b, "model-budget-user", {"model:invoke"})
+    period = datetime.now(UTC).date().replace(day=1)
+    store = PostgresModelBudgetStore(RUNTIME_DSN)
+    store.configure_budget(
+        admin, period_start=period, budget_limit_usd=Decimal("0.01000000"),
+    )
+    model_gateway = ModelGateway(
+        (
+            ModelRoute(
+                "synthetic-budget-model", "mock-provider", 1.0, 2.0, 1000,
+                frozenset({DataClassification.INTERNAL}),
+            ),
+        ),
+        {"mock-provider": IntegrationModelProvider()},
+    )
+    budgeted = BudgetedModelGateway(
+        model_gateway, store, clock=lambda: datetime.now(UTC),
+    )
+    request = ModelRequest(
+        tenant_id=tenant_b,
+        subject=invoker.subject,
+        model_name="synthetic-budget-model",
+        prompt="Summarize synthetic account onboarding signals.",
+        estimated_input_tokens=100,
+        max_output_tokens=50,
+        max_cost_usd=0.01,
+        classification=DataClassification.INTERNAL,
+        trace_id=f"budgeted-integration-{uuid4()}",
+    )
+    result = budgeted.invoke(invoker, request)
+    assert result.usage.cost_usd == pytest.approx(0.00018)
+
+    with psycopg.connect(ADMIN_DSN) as conn:
+        budget = conn.execute(
+            """SELECT committed_cost_usd, reserved_cost_usd
+               FROM tenant_model_budget_periods
+               WHERE tenant_id=%s AND period_start=%s""",
+            (tenant_b, period),
+        ).fetchone()
+        usage = conn.execute(
+            """SELECT model_name, provider_name, input_tokens, output_tokens, cost_usd
+               FROM model_usage_events WHERE tenant_id=%s AND trace_id=%s""",
+            (tenant_b, request.trace_id),
+        ).fetchone()
+    assert budget[0] == Decimal("0.00018000")
+    assert budget[1] == Decimal("0E-8")
+    assert usage[0] == "synthetic-budget-model"
+    assert usage[2:4] == (100, 40)
