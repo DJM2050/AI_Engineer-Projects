@@ -80,6 +80,7 @@ class PostgresModelBudgetStore:
         period_start: date,
         estimated_cost_usd: Decimal | float,
         ttl: timedelta = timedelta(minutes=10),
+        allow_existing_pending: bool = True,
     ) -> str:
         principal.require("model:invoke")
         tenant = self._tenant(principal.tenant_id)
@@ -115,6 +116,8 @@ class PostgresModelBudgetStore:
                     raise ValueError("model_budget_trace_id_conflict")
                 if existing["status"] != "pending":
                     raise ValueError("model_budget_trace_id_already_used")
+                if not allow_existing_pending:
+                    raise PermissionError("model_budget_trace_id_in_progress")
                 return str(existing["reservation_id"])
             if (
                 budget["committed_cost_usd"] + budget["reserved_cost_usd"] + estimated_cost
