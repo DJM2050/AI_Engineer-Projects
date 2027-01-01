@@ -341,6 +341,25 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
             "WHERE reservation_id=%s", (expiry_id,),
         )
     assert store.expire_stale(budget_admin, period_start=period) == Decimal("0.00200000")
+
+    uncertain_id = store.reserve(
+        requester, trace_id=f"uncertain-{uuid4()}", period_start=period,
+        estimated_cost_usd=Decimal("0.00200000"),
+        ttl=timedelta(minutes=1),
+    )
+    store.mark_inference_started(requester, reservation_id=uncertain_id)
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
+        admin.execute(
+            "UPDATE model_budget_reservations SET expires_at=now() - interval '1 second' "
+            "WHERE reservation_id=%s", (uncertain_id,),
+        )
+    assert store.expire_stale(budget_admin, period_start=period) == Decimal("0")
+    with pytest.raises(PermissionError, match="requires_reconciliation"):
+        store.release(requester, reservation_id=uncertain_id)
+    assert store.reconcile_pending(
+        budget_admin, reservation_id=uncertain_id,
+    ) == "released"
+
     with pytest.raises(ValueError, match="trace_id_already_used"):
         store.reserve(
             requester, trace_id=expiry_trace, period_start=period,
