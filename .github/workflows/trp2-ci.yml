@@ -48,7 +48,7 @@ jobs:
           cache: pip
           cache-dependency-path: trp2/pyproject.toml
       - name: Install
-        run: python -m pip install -e ".[dev,postgres,agent]"
+        run: python -m pip install -e ".[dev,postgres,agent,auth]"
       - name: Lint
         run: ruff check src tests
       - name: Test
