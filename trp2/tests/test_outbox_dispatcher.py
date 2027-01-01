@@ -41,8 +41,10 @@ class FakeWorker:
         self.delivered_ids = []
         self.receipts = []
         self.failed = []
+        self.lease_kwargs = None
 
     def lease_batch(self, principal, **kwargs):
+        self.lease_kwargs = kwargs
         return self.items
 
     def mark_delivered(self, principal, *, worker_id, outbox_id, receipt=None):
@@ -70,6 +72,7 @@ def test_dispatcher_executes_allowlisted_crm_command_and_marks_delivered():
     assert crm.accounts["SYNTH-1001"] == {"status": "ready"}
     assert worker.delivered_ids == [item.outbox_id]
     assert worker.receipts[0]["system"] == "mock_crm"
+    assert worker.lease_kwargs["destinations"] == frozenset({"crm"})
 
 
 def test_dispatcher_executes_allowlisted_support_command():
@@ -163,3 +166,26 @@ def test_retry_after_uncertain_delivery_reuses_idempotency_key():
     assert second.delivered == 1
     assert len(crm.commands) == 1
     assert crm.accounts["A-2"] == {"status": "ready"}
+
+
+def test_dispatcher_does_not_lease_destinations_without_configured_adapters():
+    support_item = command(
+        "support", "support.ticket.create",
+        {"case_ref": "CASE-1", "summary": "Issue", "priority": "high"},
+    )
+    worker = FakeWorker([support_item])
+    result = OutboxDispatcher(crm=MockCRM()).dispatch_batch(
+        worker, principal(), worker_id="crm-only-worker",
+    )
+    assert result.leased == 0
+    assert result.dead_lettered == 0
+    assert worker.lease_kwargs["destinations"] == frozenset({"crm"})
+
+
+def test_dispatcher_requires_at_least_one_connector():
+    import pytest
+
+    with pytest.raises(ValueError, match="no_outbox_connector_configured"):
+        OutboxDispatcher().dispatch_batch(
+            FakeWorker([]), principal(), worker_id="unconfigured-worker",
+        )
