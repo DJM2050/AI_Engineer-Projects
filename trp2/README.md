@@ -63,7 +63,8 @@ flowchart LR
 - `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter.
 - `src/clientops/outbox_dispatcher.py` — allowlisted CRM/support command dispatch, digest validation, bounded retries and idempotent replay after uncertain delivery.
 - `src/clientops/postgres_model_budget.py` — tenant-scoped monthly model cost reservation, settlement, release and stale-reservation expiry.
-- `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
+- `src/clientops/identity.py` — trusted principal contract and scope checks.
+- `src/clientops/oidc.py` — asymmetric JWT verification, JWKS key resolution and subject-scoped PostgreSQL tenant membership checks; FastAPI middleware wiring remains pending.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
@@ -89,6 +90,7 @@ flowchart LR
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
 - `docs/THREAT_MODEL.md` — STRIDE and AI-specific abuse cases, trust boundaries, implemented controls and production release gates.
+- `docs/OIDC_AUTHENTICATION.md` — JWT verification, JWKS configuration, tenant membership resolution and API integration boundary.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
@@ -119,6 +121,7 @@ flowchart LR
 Optional dependencies:
 - `.[postgres]` installs the psycopg 3 adapter for PostgreSQL approval and outbox persistence.
 - `.[agent]` installs LangGraph for the optional graph adapter.
+- `.[auth]` installs PyJWT with cryptographic key support for OIDC token verification.
 - CI installs `.[dev,postgres,agent]` and runs PostgreSQL-backed integration tests.
 
 
@@ -126,7 +129,7 @@ Optional dependencies:
 cd trp2
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-python -m pip install -e ".[dev]"  # PostgreSQL adapter: add [postgres]
+python -m pip install -e ".[dev,postgres,auth]"  # add [agent] for LangGraph
 pytest -q
 python examples/run_agent_demo.py
 python examples/evaluate_retrieval.py
