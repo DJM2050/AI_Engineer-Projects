@@ -313,9 +313,8 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
             (tenant_a, period),
         ).fetchone()
         assert budget == (Decimal("0.00400000"), Decimal("0E-8"))
-        with pytest.raises(psycopg.Error):
-            with conn.transaction():
-                conn.execute(
-                    "UPDATE model_usage_events SET cost_usd=0 WHERE usage_id=%s",
-                    (usage_id,),
-                )
+        with pytest.raises(psycopg.Error), conn.transaction():
+            conn.execute(
+                "UPDATE model_usage_events SET cost_usd=0 WHERE usage_id=%s",
+                (usage_id,),
+            )
