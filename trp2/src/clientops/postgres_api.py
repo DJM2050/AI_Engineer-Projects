@@ -71,7 +71,7 @@ def create_postgres_app(
     @app.get("/cases/{case_id}/events")
     def get_case_events(
         case_id: str,
-        principal: AuthenticatedPrincipal = Depends(principal_dependency),
+        principal: Annotated[AuthenticatedPrincipal, Depends(principal_dependency)],
     ) -> dict:
         _require_scope(principal, "cases:read")
         events = event_store.list_events(principal.tenant_id, case_id)
