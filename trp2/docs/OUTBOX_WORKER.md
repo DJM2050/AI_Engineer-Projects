@@ -39,3 +39,20 @@ Unit tests cover constructor, lease input and retry-policy validation. PostgreSQ
 concurrent leasing, tenant isolation, lease ownership, successful delivery, dead-letter behavior
 and expired final-attempt lease recovery. Crash-after-downstream-acceptance and idempotency
 reconciliation remain pending.
+
+
+## Allowlisted dispatcher
+
+`src/clientops/outbox_dispatcher.py` consumes leased commands and dispatches only the
+`crm.account.upsert` → CRM and `support.ticket.create` → support pairs. It recomputes the
+canonical payload digest before invoking a connector, validates command shape and support priority,
+and uses the persisted idempotency key. Invalid commands are dead-lettered immediately; transient
+connector exceptions follow the bounded retry policy.
+
+If a connector succeeds but the lease is lost before delivery is marked, the dispatcher reports
+`lease_lost`. A later delivery reuses the same idempotency key, so a connector with durable
+idempotency can return its original receipt rather than create a duplicate.
+
+The included CRM and support adapters are in-memory mocks. The dispatcher does not prove delivery
+semantics for a real SaaS connector; each production adapter must implement durable idempotency,
+timeouts, reconciliation for uncertain outcomes and secret-safe error handling.
