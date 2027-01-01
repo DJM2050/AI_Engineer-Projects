@@ -107,6 +107,7 @@ flowchart LR
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM/support dispatch and CQRS projection integration tests (enabled in CI).
 - `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, destination-aware leasing, retry and uncertain-delivery tests.
 - `tests/test_postgres_projection.py` — projector scope and input validation tests.
+- `tests/test_oidc.py` — generated-key JWT signature, issuer, audience, expiry, scope and tenant membership tests.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
@@ -182,7 +183,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Implement OIDC/JWT verification and tenant membership resolution, wire trusted principals into API dependencies, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
+- Wire the tested OIDC verifier and tenant membership resolver into FastAPI request dependencies, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
 - Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
