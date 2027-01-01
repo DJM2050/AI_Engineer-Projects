@@ -1,0 +1,206 @@
+"""Durable tenant-scoped model budget reservation and usage settlement."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+from uuid import UUID
+
+from clientops.identity import AuthenticatedPrincipal
+from clientops.model_gateway import DataClassification, ModelUsage
+
+
+_MONEY_QUANTUM = Decimal("0.00000001")
+
+
+def _money(value: Decimal | float | int) -> Decimal:
+    try:
+        result = Decimal(str(value)).quantize(_MONEY_QUANTUM)
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("invalid_usd_amount") from exc
+    if not result.is_finite() or result < 0:
+        raise ValueError("invalid_usd_amount")
+    return result
+
+
+class PostgresModelBudgetStore:
+    """Reserve monthly tenant budget before provider calls; settle or release afterward."""
+
+    def __init__(self, conninfo: str) -> None:
+        if not conninfo:
+            raise ValueError("postgres_connection_string_required")
+        self.conninfo = conninfo
+
+    def _connect(self):
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError("install clientops-intelligence[postgres]") from exc
+        return psycopg.connect(self.conninfo, row_factory=dict_row)
+
+    @staticmethod
+    def _tenant(value: str) -> str:
+        return str(UUID(value))
+
+    def reserve(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        trace_id: str,
+        period_start: date,
+        budget_limit_usd: Decimal | float,
+        estimated_cost_usd: Decimal | float,
+        ttl: timedelta = timedelta(minutes=10),
+    ) -> str:
+        principal.require("model:invoke")
+        tenant = self._tenant(principal.tenant_id)
+        budget_limit = _money(budget_limit_usd)
+        estimated_cost = _money(estimated_cost_usd)
+        if (
+            not trace_id.strip() or period_start.day != 1
+            or estimated_cost <= 0 or ttl.total_seconds() <= 0
+        ):
+            raise ValueError("invalid_model_budget_reservation")
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            conn.execute(
+                """INSERT INTO tenant_model_budget_periods
+                   (tenant_id, period_start, budget_limit_usd)
+                   VALUES (%s, %s, %s)
+                   ON CONFLICT (tenant_id, period_start) DO NOTHING""",
+                (tenant, period_start, budget_limit),
+            )
+            budget = conn.execute(
+                """SELECT budget_limit_usd, committed_cost_usd, reserved_cost_usd
+                   FROM tenant_model_budget_periods
+                   WHERE tenant_id=%s AND period_start=%s FOR UPDATE""",
+                (tenant, period_start),
+            ).fetchone()
+            if budget is None or budget["budget_limit_usd"] != budget_limit:
+                raise ValueError("model_budget_limit_conflict")
+            existing = conn.execute(
+                """SELECT reservation_id, subject_id, reserved_cost_usd
+                   FROM model_budget_reservations
+                   WHERE tenant_id=%s AND trace_id=%s""",
+                (tenant, trace_id),
+            ).fetchone()
+            if existing is not None:
+                if (
+                    existing["subject_id"] != principal.subject
+                    or existing["reserved_cost_usd"] != estimated_cost
+                ):
+                    raise ValueError("model_budget_trace_id_conflict")
+                return str(existing["reservation_id"])
+            committed = budget["committed_cost_usd"]
+            reserved = budget["reserved_cost_usd"]
+            if committed + reserved + estimated_cost > budget_limit:
+                raise PermissionError("tenant_model_budget_exceeded")
+            row = conn.execute(
+                """INSERT INTO model_budget_reservations
+                   (tenant_id, period_start, trace_id, subject_id,
+                    reserved_cost_usd, expires_at)
+                   VALUES (%s, %s, %s, %s, %s, now() + %s)
+                   RETURNING reservation_id""",
+                (tenant, period_start, trace_id, principal.subject,
+                 estimated_cost, ttl),
+            ).fetchone()
+            conn.execute(
+                """UPDATE tenant_model_budget_periods
+                   SET reserved_cost_usd=reserved_cost_usd + %s, updated_at=now()
+                   WHERE tenant_id=%s AND period_start=%s""",
+                (estimated_cost, tenant, period_start),
+            )
+            return str(row["reservation_id"])
+
+    def settle(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        reservation_id: str,
+        usage: ModelUsage,
+        classification: DataClassification,
+    ) -> str:
+        principal.require("model:invoke")
+        tenant = self._tenant(principal.tenant_id)
+        actual_cost = _money(usage.cost_usd)
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            reservation = conn.execute(
+                """SELECT period_start, trace_id, subject_id, reserved_cost_usd, status
+                   FROM model_budget_reservations
+                   WHERE tenant_id=%s AND reservation_id=%s FOR UPDATE""",
+                (tenant, reservation_id),
+            ).fetchone()
+            if reservation is None:
+                raise ValueError("model_budget_reservation_not_found")
+            if (
+                reservation["subject_id"] != principal.subject
+                or reservation["trace_id"] != usage.trace_id
+            ):
+                raise PermissionError("model_budget_reservation_principal_mismatch")
+            if reservation["status"] != "pending":
+                raise PermissionError("model_budget_reservation_not_pending")
+            if reservation["reserved_cost_usd"] > 0 and actual_cost < 0:
+                raise ValueError("invalid_model_usage_cost")
+            budget_exceeded = usage.budget_exceeded or actual_cost > reservation["reserved_cost_usd"]
+            conn.execute(
+                """UPDATE model_budget_reservations
+                   SET status='settled', actual_cost_usd=%s, settled_at=now()
+                   WHERE tenant_id=%s AND reservation_id=%s""",
+                (actual_cost, tenant, reservation_id),
+            )
+            conn.execute(
+                """UPDATE tenant_model_budget_periods
+                   SET reserved_cost_usd=reserved_cost_usd - %s,
+                       committed_cost_usd=committed_cost_usd + %s,
+                       updated_at=now()
+                   WHERE tenant_id=%s AND period_start=%s""",
+                (reservation["reserved_cost_usd"], actual_cost, tenant, reservation["period_start"]),
+            )
+            row = conn.execute(
+                """INSERT INTO model_usage_events
+                   (tenant_id, reservation_id, trace_id, subject_id, model_name,
+                    provider_name, data_classification, input_tokens, output_tokens,
+                    cost_usd, budget_exceeded)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   RETURNING usage_id""",
+                (tenant, reservation_id, usage.trace_id, principal.subject,
+                 usage.model_name, usage.provider_name, classification.value,
+                 usage.input_tokens, usage.output_tokens, actual_cost, budget_exceeded),
+            ).fetchone()
+            return str(row["usage_id"])
+
+    def release(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        reservation_id: str,
+    ) -> bool:
+        principal.require("model:invoke")
+        tenant = self._tenant(principal.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            reservation = conn.execute(
+                """SELECT period_start, subject_id, reserved_cost_usd, status
+                   FROM model_budget_reservations
+                   WHERE tenant_id=%s AND reservation_id=%s FOR UPDATE""",
+                (tenant, reservation_id),
+            ).fetchone()
+            if reservation is None:
+                return False
+            if reservation["subject_id"] != principal.subject:
+                raise PermissionError("model_budget_reservation_principal_mismatch")
+            if reservation["status"] != "pending":
+                return False
+            conn.execute(
+                """UPDATE model_budget_reservations
+                   SET status='released' WHERE tenant_id=%s AND reservation_id=%s""",
+                (tenant, reservation_id),
+            )
+            conn.execute(
+                """UPDATE tenant_model_budget_periods
+                   SET reserved_cost_usd=reserved_cost_usd - %s, updated_at=now()
+                   WHERE tenant_id=%s AND period_start=%s""",
+                (reservation["reserved_cost_usd"], tenant, reservation["period_start"]),
+            )
+            return True
