@@ -73,13 +73,18 @@ class PostgresApprovalStore:
             if inserted is not None:
                 return str(inserted["approval_id"])
             existing = conn.execute(
-                """SELECT approval_id, action_id, payload_digest
+                """SELECT approval_id, action_id, tool_name, requested_by, payload_digest
                    FROM action_approvals
                    WHERE tenant_id=%s AND idempotency_key=%s""",
                 (tenant, plan.idempotency_key),
             ).fetchone()
-            if (existing is None or str(existing["action_id"]) != plan.action_id
-                or existing["payload_digest"] != plan.payload_digest):
+            if (
+                existing is None
+                or str(existing["action_id"]) != plan.action_id
+                or existing["tool_name"] != plan.tool_name
+                or existing["requested_by"] != principal.subject
+                or existing["payload_digest"] != plan.payload_digest
+            ):
                 raise ValueError("approval_idempotency_key_conflict")
             return str(existing["approval_id"])
 
@@ -154,3 +159,26 @@ class PostgresApprovalStore:
                  json.dumps(command, sort_keys=True), principal.subject),
             ).fetchone()
             return str(outbox["outbox_id"])
+
+
+    def get_status(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        approval_id: str,
+    ) -> dict[str, Any]:
+        """Return tenant-scoped approval metadata without exposing the command payload."""
+        principal.require("actions:read")
+        tenant = self._tenant(principal.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            row = conn.execute(
+                """SELECT approval_id, action_id, tool_name, status, requested_by,
+                          approved_by, created_at, expires_at, approved_at, consumed_at
+                   FROM action_approvals
+                   WHERE tenant_id=%s AND approval_id=%s""",
+                (tenant, approval_id),
+            ).fetchone()
+        if row is None:
+            raise ValueError("approval_not_found")
+        return dict(row)
