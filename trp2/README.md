@@ -104,6 +104,7 @@ flowchart LR
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM dispatch integration tests (enabled in CI).
 - `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, retry and uncertain-delivery tests.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
+- `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
 - `docs/IMPLEMENTATION_STATUS.md` — verified capabilities, CI evidence and explicit production gaps.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
