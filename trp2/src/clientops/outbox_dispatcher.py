@@ -99,9 +99,15 @@ class OutboxDispatcher:
         max_attempts: int = 5,
         retry_delay: timedelta = timedelta(seconds=30),
     ) -> DispatchSummary:
+        supported_destinations = frozenset(
+            destination for destination, connector in self.connectors.items()
+            if connector is not None
+        )
+        if not supported_destinations:
+            raise ValueError("no_outbox_connector_configured")
         items = worker.lease_batch(
             principal, worker_id=worker_id, batch_size=batch_size,
-            max_attempts=max_attempts,
+            max_attempts=max_attempts, destinations=supported_destinations,
         )
         delivered = retried = dead_lettered = lease_lost = 0
         for item in items:
