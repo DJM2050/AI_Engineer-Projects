@@ -71,6 +71,10 @@ def tenants():
             prepare=False,
         )
         admin.execute(
+            (root / "migrations/postgresql/005_model_budget_inflight.sql").read_text(),
+            prepare=False,
+        )
+        admin.execute(
             f"""DO $$ BEGIN
                 IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{runtime_role}') THEN
                     CREATE ROLE {runtime_role} LOGIN PASSWORD '{password}'
