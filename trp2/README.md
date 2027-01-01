@@ -179,7 +179,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Implement OIDC/JWT verification and tenant membership resolution, wire trusted principals into API dependencies, add incremental projection checkpoints, and package the outbox dispatcher as a supervised worker service.
+- Implement OIDC/JWT verification and tenant membership resolution, wire trusted principals into API dependencies, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
 - Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
