@@ -9,11 +9,11 @@ import pytest
 
 from clientops.agent_runtime import ActionRuntime
 from clientops.identity import AuthenticatedPrincipal
+from clientops.model_gateway import DataClassification, ModelUsage
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore
-from clientops.postgres_outbox import PostgresOutboxWorker
 from clientops.postgres_model_budget import PostgresModelBudgetStore
-from clientops.model_gateway import DataClassification, ModelUsage
+from clientops.postgres_outbox import PostgresOutboxWorker
 
 psycopg = pytest.importorskip("psycopg")
 
