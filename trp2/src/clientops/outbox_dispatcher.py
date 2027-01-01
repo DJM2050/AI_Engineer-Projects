@@ -122,7 +122,7 @@ class OutboxDispatcher:
                 else:
                     retried += 1
                 continue
-            except Exception:
+            except (TimeoutError, ConnectionError, OSError, RuntimeError):
                 try:
                     status = worker.mark_failed(
                         principal, worker_id=worker_id, outbox_id=item.outbox_id,
