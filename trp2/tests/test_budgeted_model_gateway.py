@@ -34,6 +34,7 @@ class FakeBudgetStore:
     def __init__(self, error=None):
         self.error = error
         self.reservations = []
+        self.inference_starts = []
         self.settlements = []
         self.releases = []
 
@@ -42,6 +43,9 @@ class FakeBudgetStore:
         if self.error:
             raise self.error
         return "reservation-1"
+
+    def mark_inference_started(self, principal, **kwargs):
+        self.inference_starts.append(kwargs)
 
     def settle(self, principal, **kwargs):
         self.settlements.append(kwargs)
@@ -92,6 +96,7 @@ def test_budgeted_gateway_reserves_before_inference_and_settles_actual_usage():
     assert result.response.content == "Synthetic answer"
     assert budget_store.reservations[0]["period_start"].isoformat() == "2027-01-01"
     assert budget_store.reservations[0]["allow_existing_pending"] is False
+    assert budget_store.inference_starts == [{"reservation_id": "reservation-1"}]
     assert budget_store.settlements[0]["usage"] == result.usage
     assert budget_store.settlements[0]["classification"] == DataClassification.INTERNAL
     assert budget_store.releases == []
@@ -114,7 +119,10 @@ def test_definite_provider_rejection_releases_reservation():
     budgeted = BudgetedModelGateway(gateway(provider), store)
     with pytest.raises(ModelProviderRejected):
         budgeted.invoke(principal(), request())
-    assert store.releases == [{"reservation_id": "reservation-1"}]
+    assert store.inference_starts == [{"reservation_id": "reservation-1"}]
+    assert store.releases == [{
+        "reservation_id": "reservation-1", "confirmed_not_billable": True,
+    }]
     assert store.settlements == []
 
 
@@ -124,6 +132,7 @@ def test_ambiguous_provider_outcome_keeps_reservation_for_reconciliation():
     budgeted = BudgetedModelGateway(gateway(provider), store)
     with pytest.raises(ModelProviderOutcomeUnknown):
         budgeted.invoke(principal(), request())
+    assert store.inference_starts == [{"reservation_id": "reservation-1"}]
     assert store.releases == []
     assert store.settlements == []
 
