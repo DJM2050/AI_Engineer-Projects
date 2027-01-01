@@ -274,6 +274,12 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
         requester, trace_id=trace, period_start=period,
         estimated_cost_usd=Decimal("0.00600000"),
     ) == reservation_id
+    with pytest.raises(PermissionError, match="trace_id_in_progress"):
+        store.reserve(
+            requester, trace_id=trace, period_start=period,
+            estimated_cost_usd=Decimal("0.00600000"),
+            allow_existing_pending=False,
+        )
 
     with pytest.raises(PermissionError, match="tenant_model_budget_exceeded"):
         store.reserve(
