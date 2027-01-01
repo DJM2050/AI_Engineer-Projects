@@ -228,23 +228,24 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
     budget_admin = principal(tenant_a, "budget-admin", {"model:budget:manage"})
     period = date(2027, 1, 1)
     store = PostgresModelBudgetStore(RUNTIME_DSN)
+    store.configure_budget(
+        budget_admin, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+    )
     trace = f"budget-{uuid4()}"
 
     reservation_id = store.reserve(
         requester, trace_id=trace, period_start=period,
-        budget_limit_usd=Decimal("0.01000000"),
         estimated_cost_usd=Decimal("0.00600000"),
     )
     assert store.reserve(
         requester, trace_id=trace, period_start=period,
-        budget_limit_usd=Decimal("0.01000000"),
         estimated_cost_usd=Decimal("0.00600000"),
     ) == reservation_id
 
     with pytest.raises(PermissionError, match="tenant_model_budget_exceeded"):
         store.reserve(
             requester, trace_id=f"over-{uuid4()}", period_start=period,
-            budget_limit_usd=Decimal("0.01000000"),
             estimated_cost_usd=Decimal("0.00500000"),
         )
 
@@ -271,7 +272,6 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
     release_trace = f"release-{uuid4()}"
     release_id = store.reserve(
         requester, trace_id=release_trace, period_start=period,
-        budget_limit_usd=Decimal("0.01000000"),
         estimated_cost_usd=Decimal("0.00300000"),
     )
     assert store.release(requester, reservation_id=release_id) is True
@@ -280,7 +280,6 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
     expiry_trace = f"expire-{uuid4()}"
     expiry_id = store.reserve(
         requester, trace_id=expiry_trace, period_start=period,
-        budget_limit_usd=Decimal("0.01000000"),
         estimated_cost_usd=Decimal("0.00200000"),
         ttl=timedelta(minutes=1),
     )
@@ -293,7 +292,6 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
     with pytest.raises(ValueError, match="trace_id_already_used"):
         store.reserve(
             requester, trace_id=expiry_trace, period_start=period,
-            budget_limit_usd=Decimal("0.01000000"),
             estimated_cost_usd=Decimal("0.00200000"),
         )
 
@@ -324,14 +322,18 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
 def test_postgres_monthly_budget_serializes_concurrent_reservations(tenants):
     tenant_a, _ = tenants
     actor = principal(tenant_a, "parallel-budget-user", {"model:invoke"})
+    budget_admin = principal(tenant_a, "budget-admin", {"model:budget:manage"})
     store = PostgresModelBudgetStore(RUNTIME_DSN)
     period = date(2027, 2, 1)
+    store.configure_budget(
+        budget_admin, period_start=period,
+        budget_limit_usd=Decimal("0.01000000"),
+    )
 
     def reserve(trace_id):
         try:
             return store.reserve(
                 actor, trace_id=trace_id, period_start=period,
-                budget_limit_usd=Decimal("0.01000000"),
                 estimated_cost_usd=Decimal("0.00700000"),
             )
         except PermissionError:
