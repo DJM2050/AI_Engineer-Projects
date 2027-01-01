@@ -64,7 +64,10 @@ class OutboxDispatcher:
                 fields = {key: value for key, value in payload.items() if key != "account_ref"}
             if not isinstance(account_ref, str) or not account_ref.strip() or not isinstance(fields, dict):
                 raise InvalidOutboxCommand("invalid_crm_account_command")
-            receipt = connector.upsert_account(account_ref, fields, idempotency_key)
+            try:
+                receipt = connector.upsert_account(account_ref, fields, idempotency_key)
+            except ValueError as exc:
+                raise InvalidOutboxCommand("connector_rejected_command") from exc
         elif item.destination == "support" and tool_name == "support.ticket.create":
             account_ref = payload.get("account_ref") or payload.get("case_ref")
             summary = payload.get("summary") or payload.get("subject")
@@ -74,9 +77,12 @@ class OutboxDispatcher:
                 raise InvalidOutboxCommand("invalid_support_ticket_command")
             if priority not in {"low", "normal", "high", "urgent"}:
                 raise InvalidOutboxCommand("unsupported_support_priority")
-            receipt = connector.create_ticket(
-                account_ref, summary, priority, idempotency_key,
-            )
+            try:
+                receipt = connector.create_ticket(
+                    account_ref, summary, priority, idempotency_key,
+                )
+            except ValueError as exc:
+                raise InvalidOutboxCommand("connector_rejected_command") from exc
         else:
             raise InvalidOutboxCommand("tool_destination_pair_not_allowlisted")
         if not receipt.external_id.strip():
