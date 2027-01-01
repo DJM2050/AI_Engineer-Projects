@@ -38,7 +38,7 @@ def principal(scopes):
 
 
 def test_worker_service_runs_bounded_dispatch_batch():
-    expected = DispatchSummary(2, 2, 1, 1, 0, 0)
+    expected = DispatchSummary(2, 1, 1, 0, 0)
     dispatcher = FakeDispatcher([expected])
     service = OutboxWorkerService(
         object(), dispatcher, principal({"outbox:lease", "outbox:deliver"}),
@@ -79,8 +79,8 @@ def test_worker_service_rejects_invalid_runtime_configuration(kwargs):
 
 def test_worker_service_waits_when_idle_and_exits_on_stop_signal():
     dispatcher = FakeDispatcher([
-        DispatchSummary(0, 0, 0, 0, 0, 0),
-        DispatchSummary(0, 0, 0, 0, 0, 0),
+        DispatchSummary(0, 0, 0, 0, 0),
+        DispatchSummary(0, 0, 0, 0, 0),
     ])
     service = OutboxWorkerService(
         object(), dispatcher, principal({"outbox:lease", "outbox:deliver"}),
