@@ -39,7 +39,11 @@ class ModelBudgetStore(Protocol):
     ) -> str: ...
 
     def release(
-        self, principal: AuthenticatedPrincipal, *, reservation_id: str
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        reservation_id: str,
+        confirmed_not_billable: bool = False,
     ) -> bool: ...
 
 
