@@ -60,6 +60,7 @@ flowchart LR
 - `src/clientops/postgres_store.py` — optional psycopg 3 tenant-scoped event repository; requires verified tenant and actor context.
 - `src/clientops/postgres_approvals.py` — durable approval persistence and atomic approval-consume/outbox handoff with tenant-scoped RLS.
 - `src/clientops/postgres_outbox.py` — tenant-scoped outbox leasing, lease ownership, retry and dead-letter state adapter; no external calls are made by this module.
+- `src/clientops/postgres_model_budget.py` — tenant-scoped monthly model cost reservation, settlement, release and stale-reservation expiry.
 - `src/clientops/identity.py` — trusted principal contract and scope checks; token verification is delegated to a future OIDC/JWT provider integration.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
@@ -89,10 +90,12 @@ flowchart LR
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
 - `docs/MODEL_GATEWAY.md` — provider contract, model route policy, data classification and cost controls.
+- `docs/MODEL_COST_GOVERNANCE.md` — monthly reservation/settlement lifecycle and operational integration boundary.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
 - `examples/evaluate_retrieval.py` and `data/retrieval_eval_cases.json` — frozen synthetic BM25 evaluation smoke test.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
-- `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions (applied in ephemeral PostgreSQL 16 CI; not deployed to a client database).
+- `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions.
+- `migrations/postgresql/003_model_cost_governance.sql` — tenant monthly model budgets, reservations and append-only usage events.
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle and tenant-isolation integration test (enabled in CI).
