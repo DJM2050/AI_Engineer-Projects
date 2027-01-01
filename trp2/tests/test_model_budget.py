@@ -32,12 +32,12 @@ def test_reservation_validates_period_and_estimated_cost_before_database_access(
     with pytest.raises(ValueError, match="invalid_model_budget_reservation"):
         store.reserve(
             principal(), trace_id="trace-a", period_start=date(2027, 1, 2),
-            budget_limit_usd=1, estimated_cost_usd=0.1,
+            estimated_cost_usd=0.1,
         )
     with pytest.raises(ValueError, match="invalid_model_budget_reservation"):
         store.reserve(
             principal(), trace_id="trace-b", period_start=date(2027, 1, 1),
-            budget_limit_usd=1, estimated_cost_usd=0,
+            estimated_cost_usd=0,
         )
 
 
@@ -57,4 +57,17 @@ def test_invalid_usage_is_rejected_before_database_access():
         store.settle(
             principal(), reservation_id="00000000-0000-4000-8000-000000000001",
             usage=usage, classification=DataClassification.INTERNAL,
+        )
+
+
+def test_budget_limit_configuration_requires_admin_scope_and_first_of_month():
+    store = PostgresModelBudgetStore("postgresql://local")
+    with pytest.raises(PermissionError, match="required_scope_missing"):
+        store.configure_budget(
+            principal(), period_start=date(2027, 1, 1), budget_limit_usd=1,
+        )
+    admin = principal(frozenset({"model:budget:manage"}))
+    with pytest.raises(ValueError, match="invalid_model_budget_period"):
+        store.configure_budget(
+            admin, period_start=date(2027, 1, 2), budget_limit_usd=1,
         )
