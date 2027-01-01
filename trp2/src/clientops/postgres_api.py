@@ -3,7 +3,6 @@
 The existing api.py remains a local SQLite demonstration. This factory is the protected
 API path for deployments that provide a configured OIDC authenticator and PostgreSQL store.
 """
-from __future__ import annotations
 
 from typing import Annotated
 from uuid import UUID, uuid5
