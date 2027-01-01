@@ -17,7 +17,12 @@ from clientops.connectors import MockCRM, MockSupport
 from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import (
-    DataClassification, ModelGateway, ModelRequest, ModelResponse, ModelRoute, ModelUsage,
+    DataClassification,
+    ModelGateway,
+    ModelRequest,
+    ModelResponse,
+    ModelRoute,
+    ModelUsage,
 )
 from clientops.oidc import OIDCAuthenticator, OIDCSettings, PostgresMembershipResolver
 from clientops.outbox_dispatcher import OutboxDispatcher
