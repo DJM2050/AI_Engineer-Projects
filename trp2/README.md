@@ -119,7 +119,7 @@ flowchart LR
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
-- `docs/IMPLEMENTATION_STATUS.md` — verified capabilities, CI evidence and explicit production gaps.
+- `docs/IMPLEMENTATION_STATUS.md` — verified capabilities, CI evidence and explicit production gaps.\n- `docs/REFERENCE_ARCHITECTURE.md` — HLD context diagram, trust boundaries, governed-write sequence, target deployment topology and failure behavior.
 - `docs/MULTITENANT_POSTGRESQL.md` — PostgreSQL, row-level security, CQRS and rollout gates.
 - `migrations/postgresql/001_tenant_event_store.sql` — reference tenant-scoped schema, RLS policies, append-only trigger and transactional outbox.
 - `docs/ADR-0003-multitenant-persistence.md` — persistence architecture decision and trade-offs.
