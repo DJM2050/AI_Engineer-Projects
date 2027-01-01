@@ -178,10 +178,10 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Implement OIDC/JWT verification and tenant membership resolution, wire the principal into API dependencies, and complete CQRS projection plus production worker integration.
+- Implement OIDC/JWT verification and tenant membership resolution, wire trusted principals into API dependencies, add incremental projection checkpoints, and package the outbox dispatcher as a supervised worker service.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
 - Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
-- Add CRM adapter and webhook replay/dead-letter tests.
+- Add vendor-backed CRM/support adapters, webhook signature verification, replay protection and downstream reconciliation tests.
 - Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
 - Wire the monthly model budget ledger into provider invocation; add budget administration/reporting and a measured fine-tuning experiment.
