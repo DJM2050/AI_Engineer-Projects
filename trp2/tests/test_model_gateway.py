@@ -152,3 +152,20 @@ def test_invalid_route_configuration_is_rejected():
             (ModelRoute("bad", "mock", -1, 1, 100, frozenset({DataClassification.PUBLIC})),),
             {"mock": FakeProvider()},
         )
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        ModelResponse(123, 10, 5),
+        ModelResponse("Bad token types", True, 5),
+        ModelResponse("Bad token types", 10, False),
+        ModelResponse("Bad finish reason", 10, 5, finish_reason=None),
+    ],
+)
+def test_provider_response_shape_is_validated_before_usage_accounting(response):
+    provider = FakeProvider(response)
+    gateway = ModelGateway((route(),), {"mock-provider": provider})
+    with pytest.raises(RuntimeError, match="invalid_response_shape"):
+        gateway.invoke(principal(), request())
+    assert len(provider.calls) == 1
