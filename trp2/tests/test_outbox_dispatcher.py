@@ -1,6 +1,8 @@
 import hashlib
 import json
 
+import pytest
+
 from clientops.connectors import MockCRM, MockSupport
 from clientops.identity import AuthenticatedPrincipal
 from clientops.outbox_dispatcher import OutboxDispatcher
@@ -183,8 +185,6 @@ def test_dispatcher_does_not_lease_destinations_without_configured_adapters():
 
 
 def test_dispatcher_requires_at_least_one_connector():
-    import pytest
-
     with pytest.raises(ValueError, match="no_outbox_connector_configured"):
         OutboxDispatcher().dispatch_batch(
             FakeWorker([]), principal(), worker_id="unconfigured-worker",
