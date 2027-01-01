@@ -11,7 +11,7 @@
 |---|---|---|
 | FastAPI case API and event lifecycle | Automated API and domain tests | Implemented local reference |
 | SQLite event store | Append-only/idempotency tests | Implemented local reference |
-| PostgreSQL tenant schema | Migrations 001 and 002 applied in PostgreSQL 16 CI | CI integration-tested |
+| PostgreSQL tenant schema | Migrations 001, 002 and 003 applied in PostgreSQL 16 CI | CI integration-tested |
 | Tenant-scoped approval ledger | Payload digest, expiry and separation-of-duties tests | CI integration-tested |
 | Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
@@ -37,7 +37,7 @@ The repository is not a live client deployment. The following are still required
 1. **Identity:** implement and security-test OIDC/JWT signature, issuer, audience, expiry, key rotation and tenant-membership verification; wire trusted principals into API dependencies.
 2. **API integration:** connect durable PostgreSQL approval/outbox services to authenticated API routes and remove any production reliance on the in-memory approval ledger.
 3. **Worker operations:** implement the continuously running connector worker, destination adapters, observability, dead-letter replay and downstream idempotency reconciliation.
-4. **AI orchestration:** integrate a model gateway and model-backed recommender into the tested LangGraph adapter, retaining the existing policy and approval boundaries. Current retrieval and recommendation ports are deterministic; there is no LLM inference.
+4. **AI orchestration:** connect an approved real provider to the tested model gateway/recommender, wire the monthly budget ledger into every invocation, and add durable LangGraph checkpointing. Current provider tests use a mock; there is no real LLM inference.
 5. **RAG:** extend BM25 baseline to durable chunking, semantic embeddings, hybrid retrieval, reranking, source freshness and measured citation quality.
 6. **Document intelligence:** add secure object storage, malware scanning, OCR/VLM escalation and document-level ACL synchronization.
 7. **Production assurance:** run threat modeling, external security review, load testing, restore/rollback rehearsal, fault injection and client acceptance.
