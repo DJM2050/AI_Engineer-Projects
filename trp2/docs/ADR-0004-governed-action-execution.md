@@ -22,9 +22,11 @@ action is accepted, without duplicating downstream side effects after timeouts o
    command in one transaction.
 6. Lease outbox commands using `FOR UPDATE SKIP LOCKED`; enforce lease ownership, expiry,
    bounded attempts and dead-letter handling.
-7. Require destination adapters to use the persisted idempotency key and reconcile uncertain
-   downstream outcomes before retrying.
-8. Keep the in-memory runtime for deterministic unit tests and local demos only.
+7. Lease only destinations for which the worker has configured adapters; unsupported work remains
+   pending for the appropriate worker rather than being dead-lettered by an unrelated worker.
+8. Require destination adapters to use the persisted idempotency key and reconcile uncertain
+   downstream outcomes before retrying; persist a minimal external receipt on successful delivery.
+9. Keep the in-memory runtime for deterministic unit tests and local demos only.
 
 ## Alternatives considered
 
@@ -47,6 +49,9 @@ action is accepted, without duplicating downstream side effects after timeouts o
 - Cross-tenant access is blocked by RLS in the PostgreSQL design.
 - Concurrent workers can lease separate commands without double leasing.
 - Retry and dead-letter state is durable and observable.
+- Destination-aware leasing prevents a partially configured worker from consuming another
+  connector's commands.
+- Minimal external receipts support audit and reconciliation.
 - Model orchestration cannot bypass the tool policy by calling connectors directly.
 
 ### Costs and limitations
