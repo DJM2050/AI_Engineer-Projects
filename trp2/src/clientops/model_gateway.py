@@ -155,6 +155,15 @@ class ModelGateway:
             raise ModelProviderOutcomeUnknown("model_provider_outcome_unknown") from exc
         if not isinstance(response, ModelResponse):
             raise ModelProviderResponseError("provider_returned_invalid_response")
+        if (
+            not isinstance(response.content, str)
+            or not isinstance(response.finish_reason, str)
+            or not isinstance(response.input_tokens, int)
+            or isinstance(response.input_tokens, bool)
+            or not isinstance(response.output_tokens, int)
+            or isinstance(response.output_tokens, bool)
+        ):
+            raise ModelProviderResponseError("provider_returned_invalid_response_shape")
         if response.input_tokens < 0 or response.output_tokens < 0:
             raise ModelProviderResponseError("provider_returned_invalid_token_usage")
         if (
