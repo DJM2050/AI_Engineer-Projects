@@ -82,6 +82,8 @@ class ActionRuntime:
         idempotency_key: str,
         budget: ExecutionBudget,
         estimated_tokens: int,
+        action_id: str | None = None,
+        approval_id: str | None = None,
         now: datetime | None = None,
     ) -> ActionPlan:
         if not idempotency_key.strip():
@@ -96,14 +98,14 @@ class ActionRuntime:
         if timestamp.tzinfo is None:
             raise ValueError("timezone_aware_time_required")
         plan = ActionPlan(
-            action_id=str(uuid4()),
+            action_id=action_id or str(uuid4()),
             tenant_id=principal.tenant_id,
             requested_by=principal.subject,
             tool_name=tool_name,
             payload=normalized,
             payload_digest=digest,
             idempotency_key=idempotency_key,
-            approval_id=str(uuid4()),
+            approval_id=approval_id or str(uuid4()),
             expires_at=timestamp + self._approval_ttl,
         )
         self._approvals[plan.approval_id] = _Approval(plan=plan)
