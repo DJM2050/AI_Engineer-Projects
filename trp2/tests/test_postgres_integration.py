@@ -9,15 +9,16 @@ import pytest
 
 from clientops.agent_runtime import ActionRuntime
 from clientops.connectors import MockCRM
+from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
-from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.outbox_dispatcher import OutboxDispatcher
+from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_model_budget import PostgresModelBudgetStore
+from clientops.postgres_outbox import PostgresOutboxWorker
 from clientops.postgres_projection import PostgresCaseProjector
 from clientops.postgres_store import PostgresEventStore
-from clientops.postgres_outbox import PostgresOutboxWorker
 
 psycopg = pytest.importorskip("psycopg")
 
