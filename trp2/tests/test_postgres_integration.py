@@ -48,6 +48,10 @@ def tenants():
             prepare=False,
         )
         admin.execute(
+            (root / "migrations/postgresql/004_outbox_external_receipt.sql").read_text(),
+            prepare=False,
+        )
+        admin.execute(
             f"""DO $$ BEGIN
                 IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{runtime_role}') THEN
                     CREATE ROLE {runtime_role} LOGIN PASSWORD '{password}'
@@ -132,9 +136,17 @@ def test_postgres_approval_outbox_lifecycle_and_rls(tenants):
     assert not worker.mark_delivered(
         requester, worker_id="wrong-worker", outbox_id=outbox_id,
     )
+    receipt = {"external_id": "SYNTH-1001", "created": True, "system": "mock_crm"}
     assert worker.mark_delivered(
-        requester, worker_id="ci-worker-a", outbox_id=outbox_id,
+        requester, worker_id="ci-worker-a", outbox_id=outbox_id, receipt=receipt,
     )
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        stored_receipt = conn.execute(
+            "SELECT external_receipt FROM action_execution_outbox WHERE outbox_id=%s",
+            (outbox_id,),
+        ).fetchone()[0]
+    assert stored_receipt == receipt
 
     other_tenant_worker = principal(tenant_b, "other-worker", {"outbox:lease"})
     assert worker.lease_batch(other_tenant_worker, worker_id="ci-worker-b") == []
