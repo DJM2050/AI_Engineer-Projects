@@ -125,6 +125,12 @@ class PostgresModelBudgetStore:
         principal.require("model:invoke")
         tenant = self._tenant(principal.tenant_id)
         actual_cost = _money(usage.cost_usd)
+        if (
+            not usage.trace_id.strip() or not usage.model_name.strip()
+            or not usage.provider_name.strip()
+            or usage.input_tokens < 0 or usage.output_tokens < 0
+        ):
+            raise ValueError("invalid_model_usage_record")
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
             metadata = conn.execute(
