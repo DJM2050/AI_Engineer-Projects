@@ -1,7 +1,7 @@
 """Domain model for the ClientOps event-sourced workflow."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -56,8 +56,6 @@ def new_event(
 
 def apply_event(state: CaseState | None, event: CaseEvent) -> CaseState:
     """Apply one validated event to a case state; shared by replay and projections."""
-    from dataclasses import replace
-
     if event.event_type == EventType.CASE_CREATED:
         if state is not None:
             raise ValueError("duplicate_case_created")
