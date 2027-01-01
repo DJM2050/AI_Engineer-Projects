@@ -15,7 +15,7 @@
 | OIDC JWT verifier | Asymmetric algorithm allowlist, JWKS, issuer/audience/expiry, multi-audience authorized-party validation and scope extraction | Unit-tested with generated RSA keys |
 | Tenant membership resolver | Subject-scoped RLS lookup, active membership and cross-tenant denial | PostgreSQL 16 CI integration-tested |
 | FastAPI authentication dependency | Bearer extraction, tenant header validation and 400/401/403/503 mapping | Unit-tested with TestClient |
-| Protected PostgreSQL API factory | Authenticated case creation/read, scope enforcement and tenant-namespaced idempotency | Unit-tested with TestClient and fake store; live PostgreSQL route integration pending |
+| Protected PostgreSQL API factory | OIDC-authenticated case creation/read, scope enforcement, membership checks and tenant RLS | PostgreSQL 16 CI end-to-end integration-tested |
 | Tenant-scoped approval ledger | Payload digest, expiry and separation-of-duties tests | CI integration-tested |
 | Atomic approval-to-outbox handoff | Same-transaction consume and outbox insert | CI integration-tested |
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
@@ -35,7 +35,7 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI run at commit `1f6ff07c` reported **136 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, subject-scoped membership resolution, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, incremental CQRS projection checkpoints and per-case serialized event appends, model budget reservation/settlement and append-only usage protection. OIDC JWT tests covered generated RSA keys, issuer/audience/expiry, signatures and authorized-party validation; FastAPI dependency and protected API factory tests used TestClient.
+The verified CI run at commit `bfe4b98c` reported **137 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, subject-scoped membership resolution, OIDC-authenticated API case creation/read and cross-tenant denial, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, incremental CQRS projection checkpoints and per-case serialized event appends, model budget reservation/settlement and append-only usage protection. OIDC JWT tests covered generated RSA keys, issuer/audience/expiry, signatures and authorized-party validation.
 
 ## Explicitly not production-ready
 
