@@ -100,6 +100,12 @@ class PostgresApprovalStore:
         digest = _payload_digest(payload)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            conn.execute(
+                """UPDATE action_approvals SET status='expired'
+                   WHERE tenant_id=%s AND approval_id=%s
+                     AND status='pending' AND expires_at <= now()""",
+                (tenant, approval_id),
+            )
             row = conn.execute(
                 """UPDATE action_approvals
                    SET status='approved', approved_by=%s, approved_at=now()
@@ -126,6 +132,12 @@ class PostgresApprovalStore:
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            conn.execute(
+                """UPDATE action_approvals SET status='expired'
+                   WHERE tenant_id=%s AND approval_id=%s
+                     AND status='approved' AND expires_at <= now()""",
+                (tenant, approval_id),
+            )
             pending = conn.execute(
                 """SELECT tool_name FROM action_approvals
                    WHERE tenant_id=%s AND approval_id=%s FOR UPDATE""",
@@ -171,6 +183,12 @@ class PostgresApprovalStore:
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            conn.execute(
+                """UPDATE action_approvals SET status='expired'
+                   WHERE tenant_id=%s AND approval_id=%s
+                     AND status IN ('pending', 'approved') AND expires_at <= now()""",
+                (tenant, approval_id),
+            )
             row = conn.execute(
                 """SELECT approval_id, action_id, tool_name, status, requested_by,
                           approved_by, created_at, expires_at, approved_at, consumed_at,
