@@ -57,9 +57,10 @@ expiry and not-before when present; rejects oversized tokens; and limits clock l
 five minutes. The scope claim defaults to `scope` (space-delimited string) and can be configured
 for providers that use a list-valued claim such as `scp`.
 
-JWKS key retrieval uses PyJWT's `PyJWKClient` with caching. Configure the provider's key-rotation
-policy and operational cache behavior as part of deployment; do not pin a single public key in
-application source.
+JWKS key retrieval uses PyJWT's `PyJWKClient` with a 300-second JWKS-set cache and without a
+per-key LRU cache, so rotated key sets are re-read after the cache window. Configure the
+provider's key-rotation overlap and emergency-revocation procedures as part of deployment; do not
+pin a single public key in application source.
 
 ## Tests and remaining integration work
 
