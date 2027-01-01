@@ -130,7 +130,7 @@ def create_postgres_app(
                 raise HTTPException(status_code=409, detail="case_binding_mismatch")
             payload["case_id"] = case_id
             scoped_key = hashlib.sha256(
-                f"{principal.subject}\0{case_id}\0{idempotency_key}".encode("utf-8")
+                f"{principal.subject}\0{case_id}\0{idempotency_key}".encode()
             ).hexdigest()
             namespace = UUID(principal.tenant_id)
             action_id = str(uuid5(namespace, f"action:{scoped_key}"))
