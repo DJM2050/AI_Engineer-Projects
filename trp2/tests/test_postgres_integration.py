@@ -514,10 +514,12 @@ def test_postgres_case_projection_rebuilds_from_events_and_is_tenant_scoped(tena
     assert events.append(tenant_a, writer.subject, proposed)
     second = projector.project_case(writer, case_id=case_id)
     assert second.status == "awaiting_approval"
+    assert second.replayed_events == 1
     assert second.last_event_sequence > first.last_event_sequence
 
     repeated = projector.project_case(writer, case_id=case_id)
     assert repeated.last_event_sequence == second.last_event_sequence
+    assert repeated.replayed_events == 0
     projected = projector.get_projection(writer, case_id=case_id)
     assert projected["status"] == "awaiting_approval"
     assert projected["customer_ref"] == "SYNTH-PROJ-1001"
