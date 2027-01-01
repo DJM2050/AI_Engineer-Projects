@@ -88,6 +88,7 @@ flowchart LR
 - `docs/INTEGRATION_READINESS_CHECKLIST.md` — identity, API, data-governance, reliability and production release checks.
 - `docs/CONNECTOR_CONTRACTS.md` — mock-first CRM/support adapter contracts, idempotency and action authorization sequence.
 - `docs/AGENT_TOOL_GOVERNANCE.md` — agent tool allowlisting, approval binding, runtime controls and security evaluation gates.
+- `docs/THREAT_MODEL.md` — STRIDE and AI-specific abuse cases, trust boundaries, implemented controls and production release gates.
 - `docs/ACTION_RUNTIME.md` — proposal/approval/execution lifecycle, security invariants and production limitations.
 - `docs/ORCHESTRATION.md` — deterministic workflow stages, evidence validation and extension contract for a future LangGraph/model adapter.
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
