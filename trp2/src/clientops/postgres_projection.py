@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from clientops.domain import CaseEvent, CaseState, EventType, replay
+from clientops.domain import CaseEvent, CaseState, EventType, apply_event
 from clientops.identity import AuthenticatedPrincipal
 
 
@@ -54,30 +54,64 @@ class PostgresCaseProjector:
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            projection = conn.execute(
+                """SELECT case_id, customer_ref, request_type, status, summary,
+                          proposed_action, approval_id, last_event_sequence
+                   FROM case_projection
+                   WHERE tenant_id=%s AND case_id=%s
+                   FOR UPDATE""",
+                (tenant, case_id),
+            ).fetchone()
+            if projection is None:
+                state = None
+                last_sequence = 0
+            else:
+                proposed_action = projection["proposed_action"]
+                if isinstance(proposed_action, str):
+                    proposed_action = json.loads(proposed_action)
+                state = CaseState(
+                    case_id=projection["case_id"],
+                    status=projection["status"],
+                    customer_ref=projection["customer_ref"],
+                    request_type=projection["request_type"],
+                    summary=projection["summary"],
+                    proposed_action=proposed_action,
+                    approval_id=projection["approval_id"],
+                )
+                last_sequence = projection["last_event_sequence"]
+
             rows = conn.execute(
                 """SELECT sequence, event_id, case_id, event_type, occurred_at,
                           payload, idempotency_key
                    FROM case_events
-                   WHERE tenant_id=%s AND case_id=%s
+                   WHERE tenant_id=%s AND case_id=%s AND sequence > %s
                    ORDER BY sequence""",
-                (tenant, case_id),
+                (tenant, case_id, last_sequence),
             ).fetchall()
             if not rows:
-                raise ValueError("case_not_found")
-            events = []
+                if state is None:
+                    raise ValueError("case_not_found")
+                return ProjectionResult(
+                    case_id=case_id,
+                    last_event_sequence=last_sequence,
+                    status=state.status,
+                    replayed_events=0,
+                )
+
             for row in rows:
                 payload = row["payload"]
                 if isinstance(payload, str):
                     payload = json.loads(payload)
-                events.append(CaseEvent(
+                event = CaseEvent(
                     event_id=str(row["event_id"]),
                     case_id=row["case_id"],
                     event_type=EventType(row["event_type"]),
                     occurred_at=row["occurred_at"].isoformat(),
                     payload=payload,
                     idempotency_key=row["idempotency_key"],
-                ))
-            state: CaseState = replay(case_id, events)
+                )
+                state = apply_event(state, event)
+            assert state is not None
             last_sequence = rows[-1]["sequence"]
             conn.execute(
                 """INSERT INTO case_projection
