@@ -31,8 +31,14 @@ class OIDCSettings:
     def __post_init__(self) -> None:
         if not all(value.strip() for value in (self.issuer, self.audience, self.jwks_url)):
             raise ValueError("oidc_issuer_audience_and_jwks_url_required")
-        if urlsplit(self.issuer).scheme != "https" or urlsplit(self.jwks_url).scheme != "https":
+        issuer_url = urlsplit(self.issuer)
+        jwks_url = urlsplit(self.jwks_url)
+        if (
+            issuer_url.scheme != "https" or not issuer_url.netloc
+            or jwks_url.scheme != "https" or not jwks_url.netloc
+        ):
             raise ValueError("oidc_issuer_and_jwks_must_use_https")
+        object.__setattr__(self, "algorithms", tuple(self.algorithms))
         supported_algorithms = {
             "RS256", "RS384", "RS512", "PS256", "PS384", "PS512",
             "ES256", "ES384", "ES512",
@@ -111,11 +117,11 @@ class OIDCAuthenticator:
             raise PermissionError("invalid_oidc_subject")
         raw_scopes = claims.get(self.settings.scope_claim, "")
         if isinstance(raw_scopes, str):
-            scopes = frozenset(scope for scope in raw_scopes.split() if scope)
+            scopes = frozenset(scope.strip() for scope in raw_scopes.split())
         elif isinstance(raw_scopes, list) and all(
             isinstance(scope, str) and scope.strip() for scope in raw_scopes
         ):
-            scopes = frozenset(raw_scopes)
+            scopes = frozenset(scope.strip() for scope in raw_scopes)
         else:
             raise PermissionError("invalid_oidc_scope_claim")
 
