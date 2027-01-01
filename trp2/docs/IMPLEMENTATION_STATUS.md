@@ -17,7 +17,7 @@
 | Outbox leasing | `FOR UPDATE SKIP LOCKED`, ownership and concurrent lease tests | CI integration-tested |
 | Retry/dead-letter | Retry limit and expired final-attempt recovery | CI integration-tested |
 | Destination-aware outbox dispatch | Allowlisted CRM/support adapters, payload digest validation, receipt persistence and connector-specific leasing | PostgreSQL 16 CI integration-tested |
-| CQRS case projection | Rebuild from append-only events, tenant-scoped upsert and stale-snapshot guard | PostgreSQL 16 CI integration-tested |
+| CQRS case projection | Incremental per-case sequence checkpoint, shared domain reducer, tenant-scoped upsert and stale-snapshot guard | PostgreSQL 16 CI integration-tested |
 | Monthly model budget ledger | Admin-provisioned tenant limits, serialized reservations, settlement, release and append-only usage | PostgreSQL 16 CI integration-tested |
 | Agent tool policy | Default deny, scopes, risk class and budgets | Unit-tested |
 | Evidence-first orchestration | Tenant validation, evidence grounding and confidence gates | Unit-tested |
@@ -31,7 +31,7 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI run at commit `42e03643` reported **117 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, CQRS projection rebuilds, model budget reservation/settlement and append-only usage protection.
+The verified CI run at commit `f347e3fa` reported **117 tests passed**, Ruff checks passed, and both synthetic workflow and retrieval evaluation smoke tests completed successfully. PostgreSQL 16 CI exercised tenant isolation, approval/outbox lifecycle, concurrent and destination-aware leasing, lease ownership, CRM/support mock dispatch, connector receipt persistence, dead-letter handling, incremental CQRS projection checkpoints and per-case serialized event appends, model budget reservation/settlement and append-only usage protection.
 
 ## Explicitly not production-ready
 
