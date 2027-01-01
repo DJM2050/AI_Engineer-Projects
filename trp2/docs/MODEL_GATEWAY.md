@@ -29,7 +29,7 @@ Do not assume that route allowlisting alone satisfies a client's privacy or resi
 
 - No OpenAI, Anthropic, Azure OpenAI or local model adapter is wired.
 - No tokenizer is bundled; callers supply a conservative token estimate.
-- No aggregate tenant/day/month budget ledger exists yet.
+- A monthly PostgreSQL reservation and append-only usage ledger now exists, but it is not yet wired automatically into ModelGateway or ModelBackedRecommender.
 - Actual cost overrun can only be detected after a provider has already served the request.
 - The default redactor covers common email, bearer, AWS/GitHub token and private-key patterns; it
   is not a full DLP system. Phone numbers, client-specific identifiers and contextual PII require
