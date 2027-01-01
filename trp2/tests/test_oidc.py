@@ -131,3 +131,21 @@ def test_oidc_settings_reject_symmetric_algorithms_and_excessive_leeway():
         OIDCSettings(ISSUER, AUDIENCE, "https://identity.example.test/jwks", algorithms=("HS256",))
     with pytest.raises(ValueError, match="oidc_leeway_out_of_range"):
         OIDCSettings(ISSUER, AUDIENCE, "https://identity.example.test/jwks", leeway_seconds=301)
+
+
+def test_oidc_authenticator_requires_authorized_party_for_multiple_audiences(authenticator):
+    provider, private_key, membership = authenticator
+    token = issue_token(private_key, aud=[AUDIENCE, "another-service"])
+    with pytest.raises(PermissionError, match="invalid_oidc_authorized_party"):
+        provider.authenticate(token, requested_tenant_id=TENANT)
+    assert membership.calls == []
+
+
+def test_oidc_authenticator_accepts_multiple_audiences_with_matching_authorized_party(authenticator):
+    provider, private_key, membership = authenticator
+    token = issue_token(
+        private_key, aud=[AUDIENCE, "another-service"], azp=AUDIENCE,
+    )
+    principal = provider.authenticate(token, requested_tenant_id=TENANT)
+    assert principal.subject == "user-123"
+    assert membership.calls == [("user-123", TENANT)]
