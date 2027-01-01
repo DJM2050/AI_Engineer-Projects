@@ -5,7 +5,10 @@ from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
 
 from clientops.agent_runtime import ActionRuntime
 from clientops.connectors import MockCRM, MockSupport
