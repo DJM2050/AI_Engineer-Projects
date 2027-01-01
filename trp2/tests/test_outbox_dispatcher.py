@@ -47,7 +47,10 @@ class FakeWorker:
 
     def lease_batch(self, principal, **kwargs):
         self.lease_kwargs = kwargs
-        return self.items
+        destinations = kwargs.get("destinations")
+        if destinations is None:
+            return self.items
+        return [item for item in self.items if item.destination in destinations]
 
     def mark_delivered(self, principal, *, worker_id, outbox_id, receipt=None):
         self.delivered_ids.append(outbox_id)
