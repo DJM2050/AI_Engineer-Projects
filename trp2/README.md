@@ -127,7 +127,7 @@ Optional dependencies:
 - `.[postgres]` installs the psycopg 3 adapter for PostgreSQL approval and outbox persistence.
 - `.[agent]` installs LangGraph for the optional graph adapter.
 - `.[auth]` installs PyJWT with cryptographic key support for OIDC token verification.
-- CI installs `.[dev,postgres,agent]` and runs PostgreSQL-backed integration tests.
+- CI installs `.[dev,postgres,agent,auth]` and runs PostgreSQL-backed integration tests.
 
 
 ```bash
