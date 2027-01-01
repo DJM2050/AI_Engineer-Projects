@@ -16,12 +16,16 @@ and delete operations.
 1. Before a provider call, reserve the estimated cost against a monthly period.
 2. The reservation transaction locks the tenant budget row and checks committed + reserved + estimated
    cost against the configured limit.
-3. Repeated reservation with the same trace ID, subject and amount returns the existing pending
-   reservation. A conflicting or already-used trace ID is rejected.
+3. Low-level repeated reservation with the same trace ID, subject and amount can return the existing
+   pending reservation. The budgeted gateway sets `allow_existing_pending=false` and rejects a
+   pending trace with `model_budget_trace_id_in_progress` so inference is not repeated.
 4. After the provider call, settle the reservation with actual ModelUsage. The same transaction moves
    reserved cost to committed cost and appends the usage event.
-5. If the provider call fails before usage is incurred, release the reservation.
-6. A budget administrator can expire stale pending reservations; the reserved amount is released.
+5. An adapter may release only when it raises `ModelProviderRejected`, meaning it can confirm no
+   billable inference occurred. Ambiguous timeouts, invalid usage and settlement failures keep the
+   reservation pending for reconciliation.
+6. A budget administrator can expire stale pending reservations after reconciliation; the reserved
+   amount is released.
 7. If actual cost exceeds the estimate, the event records budget_exceeded and committed spend reflects
    actual cost. The ledger does not pretend to prevent a provider overrun that is only knowable afterward.
 
@@ -37,15 +41,16 @@ and delete operations.
 
 ## Current integration boundary
 
-PostgresModelBudgetStore is implemented and covered by PostgreSQL integration tests. It is not yet
-automatically invoked by ModelGateway or ModelBackedRecommender. The API/provider integration must
-reserve before provider invocation, settle after success, and release only when no usage was incurred.
-The gateway's per-request estimated/actual cost check remains active as a second control.
+`PostgresModelBudgetStore` and `BudgetedModelGateway` are implemented and covered by PostgreSQL
+integration tests with an injected mock provider. The wrapper reserves before inference, settles
+actual usage and blocks duplicate pending traces. Callers must explicitly use the wrapper; the
+`ModelBackedRecommender` is not automatically wrapped. The gateway's per-request estimated/actual
+cost check remains active as a second control.
 
 ## Remaining work
 
-- Wire reserve/settle/release into the model invocation lifecycle.
+- Route all recommender and orchestration model calls through the budgeted wrapper.
 - Add budget administration API and audited limit changes.
 - Add daily/monthly reporting and alert thresholds.
-- Add concurrency stress tests and settlement-failure recovery.
+- Add settlement-failure recovery, explicit admin reconciliation of uncertain provider outcomes and concurrency stress tests.
 - Define the approved budget owner and expiry worker operational schedule.
