@@ -1,8 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
-from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 from clientops.oidc import OIDCAuthenticator, OIDCSettings
 
@@ -87,7 +87,7 @@ def test_oidc_authenticator_verifies_token_and_resolves_active_tenant_membership
     [
         {"iss": "https://attacker.example.test/"},
         {"aud": "another-service"},
-        {"exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+        {"exp": datetime.now(UTC) - timedelta(minutes=1)},
     ],
 )
 def test_oidc_authenticator_rejects_invalid_issuer_audience_or_expiry(authenticator, claims):
