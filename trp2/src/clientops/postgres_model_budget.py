@@ -147,8 +147,9 @@ class PostgresModelBudgetStore:
         reservation_id: str,
         usage: ModelUsage,
         classification: DataClassification,
+        admin_override: bool = False,
     ) -> str:
-        principal.require("model:invoke")
+        principal.require("model:budget:manage" if admin_override else "model:invoke")
         tenant = self._tenant(principal.tenant_id)
         actual_cost = _money(usage.cost_usd)
         if (
@@ -182,7 +183,7 @@ class PostgresModelBudgetStore:
             if reservation is None:
                 raise ValueError("model_budget_reservation_not_found")
             if (
-                reservation["subject_id"] != principal.subject
+                (not admin_override and reservation["subject_id"] != principal.subject)
                 or reservation["trace_id"] != usage.trace_id
             ):
                 raise PermissionError("model_budget_reservation_principal_mismatch")
@@ -216,7 +217,7 @@ class PostgresModelBudgetStore:
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                    RETURNING usage_id""",
                 (
-                    tenant, reservation_id, usage.trace_id, principal.subject,
+                    tenant, reservation_id, usage.trace_id, reservation["subject_id"],
                     usage.model_name, usage.provider_name, classification.value,
                     usage.input_tokens, usage.output_tokens, actual_cost, budget_exceeded,
                 ),
@@ -228,8 +229,9 @@ class PostgresModelBudgetStore:
         principal: AuthenticatedPrincipal,
         *,
         reservation_id: str,
+        admin_override: bool = False,
     ) -> bool:
-        principal.require("model:invoke")
+        principal.require("model:budget:manage" if admin_override else "model:invoke")
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
@@ -255,7 +257,7 @@ class PostgresModelBudgetStore:
             ).fetchone()
             if reservation is None:
                 return False
-            if reservation["subject_id"] != principal.subject:
+            if not admin_override and reservation["subject_id"] != principal.subject:
                 raise PermissionError("model_budget_reservation_principal_mismatch")
             if reservation["status"] != "pending":
                 return False
@@ -314,3 +316,32 @@ class PostgresModelBudgetStore:
                     (expired_total, tenant, period_start),
                 )
             return expired_total
+
+
+    def reconcile_pending(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        reservation_id: str,
+        usage: ModelUsage | None = None,
+        classification: DataClassification | None = None,
+    ) -> str:
+        """Resolve an ambiguous pending reservation after provider-side reconciliation.
+
+        Supply actual usage to settle a confirmed billable call. Omit usage only when the provider
+        confirms that no billable inference occurred and the reservation can be released.
+        """
+        principal.require("model:budget:manage")
+        if usage is None:
+            if self.release(principal, reservation_id=reservation_id, admin_override=True):
+                return "released"
+            raise PermissionError("model_budget_reservation_not_pending")
+        if classification is None:
+            raise ValueError("usage_classification_required_for_reconciliation")
+        return self.settle(
+            principal,
+            reservation_id=reservation_id,
+            usage=usage,
+            classification=classification,
+            admin_override=True,
+        )
