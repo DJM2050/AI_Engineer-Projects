@@ -134,7 +134,7 @@ def test_negative_provider_usage_is_rejected():
 
 
 def test_actual_cost_overrun_is_reported_after_provider_call():
-    provider = FakeProvider(ModelResponse("Answer", 10, 10))
+    provider = FakeProvider(ModelResponse("Answer", 10, 1))
     gateway = ModelGateway(
         (route(input_price=100, output_price=100),),
         {"mock-provider": provider},
