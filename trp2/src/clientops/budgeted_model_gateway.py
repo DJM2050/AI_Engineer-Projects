@@ -6,12 +6,14 @@ from typing import Callable, Protocol
 
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import (
+    DataClassification,
     ModelGateway,
     ModelProviderOutcomeUnknown,
     ModelProviderRejected,
     ModelProviderResponseError,
     ModelRequest,
     ModelResult,
+    ModelUsage,
 )
 
 
@@ -31,8 +33,8 @@ class ModelBudgetStore(Protocol):
         principal: AuthenticatedPrincipal,
         *,
         reservation_id: str,
-        usage,
-        classification,
+        usage: ModelUsage,
+        classification: DataClassification,
     ) -> str: ...
 
     def release(
