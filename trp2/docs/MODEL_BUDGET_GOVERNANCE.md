@@ -27,8 +27,9 @@ be reused.
 Provider adapters may raise `ModelProviderRejected` only when they can confirm that the request
 was rejected before billable inference; that path releases the reservation. Timeouts, connection
 losses, malformed usage and other ambiguous outcomes leave the reservation pending. Settlement
-failures also leave it pending. These cases require reconciliation before a budget administrator
-uses `expire_stale`; do not automatically release an uncertain provider charge.
+failures also leave it pending. These cases remain pending until a budget administrator uses `reconcile_pending` to settle verified
+provider usage or release a reservation after confirming no billable inference occurred. Do not
+automatically release an uncertain provider charge.
 
 ## Cost model and controls
 
@@ -46,7 +47,8 @@ schema requires a positive reservation amount.
 Unit tests cover reservation-before-inference, budget denial, definite provider rejection,
 ambiguous timeout behavior, duplicate pending trace rejection and principal binding. PostgreSQL 16
 CI integration exercises a mock provider through the real monthly budget store and verifies
-reservation settlement and append-only usage accounting.
+reservation settlement, append-only usage accounting and administrator reconciliation of pending
+reservations.
 
 No live external model provider is configured. Production adapters must classify provider errors
 correctly, protect prompts and responses, enforce provider timeouts, and support reconciliation of
