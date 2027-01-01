@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -106,7 +106,7 @@ class OutboxDispatcher:
         delivered = retried = dead_lettered = lease_lost = 0
         for item in items:
             try:
-                self._dispatch(item)
+                receipt = self._dispatch(item)
             except InvalidOutboxCommand:
                 try:
                     status = worker.mark_failed(
@@ -139,6 +139,7 @@ class OutboxDispatcher:
                 continue
             if worker.mark_delivered(
                 principal, worker_id=worker_id, outbox_id=item.outbox_id,
+                receipt=asdict(receipt),
             ):
                 delivered += 1
             else:
