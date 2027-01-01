@@ -66,7 +66,7 @@ flowchart LR
 - `src/clientops/identity.py` — trusted principal contract and scope checks.
 - `src/clientops/oidc.py` — asymmetric JWT verification, JWKS key resolution and subject-scoped PostgreSQL tenant membership checks.
 - `src/clientops/auth_dependencies.py` — FastAPI Bearer-token dependency with tenant context validation and 400/401/403/503 error mapping.
-- `src/clientops/postgres_api.py` — protected PostgreSQL API factory for tenant-scoped case creation and event reads; approval/action routes and production deployment wiring remain pending.
+- `src/clientops/postgres_api.py` — protected PostgreSQL API factory for tenant-scoped cases, policy-gated action proposals, separated approvals and outbox handoff; external dispatch remains worker-managed.
 - `src/clientops/connectors.py` — typed CRM/support connector ports and deterministic idempotent mock adapters.
 - `src/clientops/policy.py` — default-deny agent tool allowlist, scope checks, approval classification and call/token budgets; tool-specific scope is rechecked at execution.
 - `src/clientops/agent_runtime.py` — tenant- and payload-bound action proposals, expiring approvals, separation of duties and one-time execution guard (in-memory reference only).
@@ -187,7 +187,7 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 
 ## Next increments
 
-- Apply the tested OIDC request dependency to protected FastAPI routes and replace the local SQLite demo store with authenticated PostgreSQL service wiring, add partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
+- Apply the tested OIDC request dependency to protected FastAPI routes and add production provider configuration, partition-level projection scheduling and recovery tooling, and package the outbox dispatcher as a supervised worker service.
 - Add document storage, OCR/VLM adapter and hybrid lexical/vector RAG with citation-preserving evaluation.
 - Wire durable approval/outbox adapters into authenticated API routes; connect a real provider behind the model gateway and add LangGraph checkpointing/human interrupts.
 - Add MCP server for approved read-only data tools.
