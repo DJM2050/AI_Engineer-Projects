@@ -39,13 +39,15 @@ class FakeWorker:
         self.delivered = delivered
         self.failure_status = failure_status
         self.delivered_ids = []
+        self.receipts = []
         self.failed = []
 
     def lease_batch(self, principal, **kwargs):
         return self.items
 
-    def mark_delivered(self, principal, *, worker_id, outbox_id):
+    def mark_delivered(self, principal, *, worker_id, outbox_id, receipt=None):
         self.delivered_ids.append(outbox_id)
+        self.receipts.append(receipt)
         return self.delivered
 
     def mark_failed(self, principal, **kwargs):
@@ -67,6 +69,7 @@ def test_dispatcher_executes_allowlisted_crm_command_and_marks_delivered():
     assert result.delivered == 1
     assert crm.accounts["SYNTH-1001"] == {"status": "ready"}
     assert worker.delivered_ids == [item.outbox_id]
+    assert worker.receipts[0]["system"] == "mock_crm"
 
 
 def test_dispatcher_executes_allowlisted_support_command():
