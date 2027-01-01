@@ -178,4 +178,4 @@ curl http://127.0.0.1:8000/cases/SYNTH-1001/events
 - Add MCP server for approved read-only data tools.
 - Add CRM adapter and webhook replay/dead-letter tests.
 - Add Langfuse/OpenTelemetry tracing and cost/latency dashboards.
-- Add provider-specific model routing, durable tenant cost ledgers and a measured fine-tuning experiment.
+- Wire the monthly model budget ledger into provider invocation; add budget administration/reporting and a measured fine-tuning experiment.
