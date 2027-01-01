@@ -68,8 +68,12 @@ Unit tests use generated RSA keys to verify valid tokens, invalid signatures, is
 rejection, tenant mismatch, scope extraction and insecure algorithm rejection. PostgreSQL 16 CI
 tests exercise active subject membership and cross-tenant denial using the non-owner runtime role.
 
-This is a verified token/membership library boundary, not complete API authentication middleware.
-The FastAPI routes still need a request-scoped bearer-token dependency, trusted tenant selection,
-401/403 mapping, request identity propagation and integration with the principal provider port.
+A FastAPI request dependency is also implemented in `src/clientops/auth_dependencies.py`. It
+extracts Bearer credentials and `X-Tenant-ID`, returns only the verified principal to route code,
+and maps invalid credentials to 401, missing membership to 403, provider/JWKS outages to 503 and
+invalid tenant context to 400. The existing local SQLite demo routes are not yet wired to this
+dependency and remain an unauthenticated development reference. A protected production API still
+needs route-level dependency application, durable PostgreSQL service wiring, request identity
+propagation and integration with the principal provider port.
 Before production, add provider-specific claim mapping, key-rotation/availability tests, rate
 limits, security logging without token contents, and an independent authentication review.
