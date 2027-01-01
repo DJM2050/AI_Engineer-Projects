@@ -301,6 +301,12 @@ def test_postgres_tenant_model_budget_reserve_settle_release_and_expiry(tenants)
         )
 
     other_tenant = principal(tenant_b, "model-user-b", {"model:invoke"})
+    with pytest.raises(PermissionError, match="tenant_model_budget_not_configured"):
+        store.reserve(
+            other_tenant, trace_id=f"unconfigured-{uuid4()}",
+            period_start=date(2027, 3, 1),
+            estimated_cost_usd=Decimal("0.00100000"),
+        )
     with pytest.raises(ValueError, match="reservation_not_found"):
         store.settle(
             other_tenant, reservation_id=reservation_id, usage=usage,
