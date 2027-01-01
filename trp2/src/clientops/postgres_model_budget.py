@@ -140,6 +140,33 @@ class PostgresModelBudgetStore:
             )
             return str(row["reservation_id"])
 
+
+    def mark_inference_started(
+        self,
+        principal: AuthenticatedPrincipal,
+        *,
+        reservation_id: str,
+    ) -> None:
+        """Mark the reservation before crossing the provider boundary.
+
+        In-flight reservations are never auto-expired: a process crash or timeout may have
+        occurred after the provider accepted a billable request.
+        """
+        principal.require("model:invoke")
+        tenant = self._tenant(principal.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            row = conn.execute(
+                """UPDATE model_budget_reservations
+                   SET status='in_flight'
+                   WHERE tenant_id=%s AND reservation_id=%s
+                     AND subject_id=%s AND status='pending' AND expires_at > now()
+                   RETURNING reservation_id""",
+                (tenant, reservation_id, principal.subject),
+            ).fetchone()
+            if row is None:
+                raise PermissionError("model_budget_reservation_not_startable")
+
     def settle(
         self,
         principal: AuthenticatedPrincipal,
@@ -187,7 +214,7 @@ class PostgresModelBudgetStore:
                 or reservation["trace_id"] != usage.trace_id
             ):
                 raise PermissionError("model_budget_reservation_principal_mismatch")
-            if reservation["status"] != "pending":
+            if reservation["status"] not in {"pending", "in_flight"}:
                 raise PermissionError("model_budget_reservation_not_pending")
             budget_exceeded = (
                 usage.budget_exceeded or actual_cost > reservation["reserved_cost_usd"]
@@ -230,6 +257,7 @@ class PostgresModelBudgetStore:
         *,
         reservation_id: str,
         admin_override: bool = False,
+        confirmed_not_billable: bool = False,
     ) -> bool:
         principal.require("model:budget:manage" if admin_override else "model:invoke")
         tenant = self._tenant(principal.tenant_id)
@@ -259,7 +287,11 @@ class PostgresModelBudgetStore:
                 return False
             if not admin_override and reservation["subject_id"] != principal.subject:
                 raise PermissionError("model_budget_reservation_principal_mismatch")
-            if reservation["status"] != "pending":
+            if reservation["status"] == "in_flight" and not (
+                admin_override or confirmed_not_billable
+            ):
+                raise PermissionError("in_flight_reservation_requires_reconciliation")
+            if reservation["status"] not in {"pending", "in_flight"}:
                 return False
             conn.execute(
                 """UPDATE model_budget_reservations
