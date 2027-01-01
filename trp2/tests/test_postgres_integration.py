@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 from clientops.agent_runtime import ActionRuntime
-from clientops.connectors import MockCRM
+from clientops.connectors import MockCRM, MockSupport
 from clientops.domain import EventType, new_event
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
