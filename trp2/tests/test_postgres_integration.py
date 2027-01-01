@@ -636,3 +636,153 @@ def test_protected_postgres_api_uses_oidc_membership_and_tenant_rls(tenants):
         headers={"Authorization": f"Bearer {token}", "X-Tenant-ID": tenant_b},
     )
     assert cross_tenant.status_code == 403
+
+
+
+def test_protected_postgres_api_runs_durable_action_approval_and_outbox_flow(tenants):
+    tenant_a, tenant_b = tenants
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(UTC)
+
+    def issue(subject, scopes):
+        return jwt.encode(
+            {
+                "iss": "https://identity.actions.test/",
+                "aud": "clientops-api",
+                "sub": subject,
+                "iat": now,
+                "exp": now + timedelta(minutes=5),
+                "scope": " ".join(scopes),
+            },
+            private_key,
+            algorithm="RS256",
+        )
+
+    requester_token = issue(
+        "requester",
+        {"cases:write", "cases:read", "actions:propose", "actions:read",
+         "actions:execute", "crm:write"},
+    )
+    approver_token = issue("approver", {"actions:approve", "actions:read"})
+    authenticator = OIDCAuthenticator(
+        OIDCSettings(
+            "https://identity.actions.test/",
+            "clientops-api",
+            "https://identity.actions.test/.well-known/jwks.json",
+        ),
+        PostgresMembershipResolver(RUNTIME_DSN),
+        signing_key_resolver=StaticSigningKeyResolver(private_key.public_key()),
+    )
+    policy = ToolPolicy((
+        ToolDefinition("crm.account.upsert", "crm:write", "write"),
+    ))
+    runtime = ActionRuntime(policy)
+    approvals = PostgresApprovalStore(RUNTIME_DSN, policy)
+    client = TestClient(create_postgres_app(
+        authenticator,
+        PostgresEventStore(RUNTIME_DSN),
+        action_runtime=runtime,
+        approval_store=approvals,
+    ))
+
+    case_response = client.post(
+        "/cases",
+        headers={
+            "Authorization": f"Bearer {requester_token}",
+            "X-Tenant-ID": tenant_a,
+            "Idempotency-Key": f"case-action-{uuid4()}",
+        },
+        json={
+            "customer_ref": "SYNTH-ACTION-1001",
+            "request_type": "onboarding",
+            "summary": "Case for durable action approval integration",
+        },
+    )
+    assert case_response.status_code == 201, case_response.text
+    case_id = case_response.json()["case_id"]
+
+    action_headers = {
+        "Authorization": f"Bearer {requester_token}",
+        "X-Tenant-ID": tenant_a,
+        "Idempotency-Key": f"action-propose-{uuid4()}",
+    }
+    action_payload = {
+        "tool_name": "crm.account.upsert",
+        "payload": {
+            "account_ref": "SYNTH-ACTION-1001",
+            "fields": {"status": "onboarding"},
+        },
+        "estimated_tokens": 150,
+    }
+    proposal = client.post(
+        f"/cases/{case_id}/actions", headers=action_headers, json=action_payload,
+    )
+    assert proposal.status_code == 202, proposal.text
+    proposal_data = proposal.json()
+    replayed_proposal = client.post(
+        f"/cases/{case_id}/actions", headers=action_headers, json=action_payload,
+    )
+    assert replayed_proposal.status_code == 202, replayed_proposal.text
+    assert replayed_proposal.json()["approval_id"] == proposal_data["approval_id"]
+
+    approval_id = proposal_data["approval_id"]
+    requester_status = client.get(
+        f"/approvals/{approval_id}",
+        headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_a},
+    )
+    assert requester_status.status_code == 200
+    assert requester_status.json()["status"] == "pending"
+    assert "payload" not in requester_status.json()
+
+    approver_headers = {
+        "Authorization": f"Bearer {approver_token}",
+        "X-Tenant-ID": tenant_a,
+    }
+    review = client.get(f"/approvals/{approval_id}", headers=approver_headers)
+    assert review.status_code == 200, review.text
+    approved_payload = review.json()["payload"]
+    assert approved_payload["case_id"] == case_id
+
+    self_approval = client.post(
+        f"/approvals/{approval_id}/approve",
+        headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_a},
+        json={"payload": approved_payload},
+    )
+    assert self_approval.status_code == 403
+
+    approved = client.post(
+        f"/approvals/{approval_id}/approve",
+        headers=approver_headers,
+        json={"payload": approved_payload},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+
+    consumed = client.post(
+        f"/approvals/{approval_id}/consume",
+        headers={
+            "Authorization": f"Bearer {requester_token}",
+            "X-Tenant-ID": tenant_a,
+        },
+        json={"destination": "crm"},
+    )
+    assert consumed.status_code == 202, consumed.text
+    assert consumed.json()["status"] == "queued"
+
+    final_status = client.get(
+        f"/approvals/{approval_id}",
+        headers={"Authorization": f"Bearer requester_token", "X-Tenant-ID": tenant_a},
+    )
+    assert final_status.status_code == 401
+    final_status = client.get(
+        f"/approvals/{approval_id}",
+        headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_a},
+    )
+    assert final_status.status_code == 200
+    assert final_status.json()["status"] == "consumed"
+
+    cross_tenant = client.get(
+        f"/approvals/{approval_id}",
+        headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_b},
+    )
+    assert cross_tenant.status_code == 403
