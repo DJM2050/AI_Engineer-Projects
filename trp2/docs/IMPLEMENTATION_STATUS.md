@@ -28,7 +28,7 @@
 | Synthetic end-to-end demo | Evidence → recommendation → approval → MockCRM | CI smoke-tested |
 | FDE delivery pack | Discovery, system inventory, architecture and release checklists | Documented |
 
-The verified CI increment at commit `5a16ef32` reported **64 tests passed**, Ruff checks passed, and the synthetic chunking → BM25 → approval → MockCRM demo completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
+The verified CI increment at commit `1383e58e` reported **101 tests passed**, Ruff checks passed, and both synthetic demos completed successfully. The PostgreSQL 16 CI service exercised tenant isolation, approval/outbox lifecycle, concurrent leasing, lease ownership, dead-letter handling and expired final-attempt lease recovery.
 
 ## Explicitly not production-ready
 
