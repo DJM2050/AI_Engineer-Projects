@@ -6,7 +6,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from clientops.oidc import OIDCAuthenticator, OIDCSettings
 
-
 TENANT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 ISSUER = "https://identity.example.test/"
 AUDIENCE = "clientops-api"
