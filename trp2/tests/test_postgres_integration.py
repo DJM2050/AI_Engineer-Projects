@@ -506,19 +506,36 @@ def test_postgres_case_projection_rebuilds_from_events_and_is_tenant_scoped(tena
     assert first.status == "open"
     assert first.replayed_events == 1
 
+    extraction_events = [
+        new_event(
+            case_id, EventType.EXTRACTION_COMPLETED, {"extractor": "synthetic"},
+            f"projection-extraction-{uuid4()}",
+        )
+        for _ in range(2)
+    ]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        appended = list(pool.map(
+            lambda event: events.append(tenant_a, writer.subject, event),
+            extraction_events,
+        ))
+    assert appended == [True, True]
+    second = projector.project_case(writer, case_id=case_id)
+    assert second.status == "extracted"
+    assert second.replayed_events == 2
+    assert second.last_event_sequence > first.last_event_sequence
+
     proposed = new_event(
         case_id, EventType.ACTION_PROPOSED,
         {"tool_name": "crm.account.upsert", "payload": {"account_ref": "SYNTH-PROJ-1001"}},
         f"projection-proposed-{uuid4()}",
     )
     assert events.append(tenant_a, writer.subject, proposed)
-    second = projector.project_case(writer, case_id=case_id)
-    assert second.status == "awaiting_approval"
-    assert second.replayed_events == 1
-    assert second.last_event_sequence > first.last_event_sequence
+    third = projector.project_case(writer, case_id=case_id)
+    assert third.status == "awaiting_approval"
+    assert third.replayed_events == 1
 
     repeated = projector.project_case(writer, case_id=case_id)
-    assert repeated.last_event_sequence == second.last_event_sequence
+    assert repeated.last_event_sequence == third.last_event_sequence
     assert repeated.replayed_events == 0
     projected = projector.get_projection(writer, case_id=case_id)
     assert projected["status"] == "awaiting_approval"
