@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import timedelta
 from typing import Any
 
-from clientops.connectors import CRMPort, ConnectorReceipt, SupportPort
+from clientops.connectors import ConnectorReceipt, CRMPort, SupportPort
 from clientops.identity import AuthenticatedPrincipal
 from clientops.postgres_outbox import OutboxCommand, PostgresOutboxWorker
 
