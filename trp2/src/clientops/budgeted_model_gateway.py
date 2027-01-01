@@ -1,8 +1,9 @@
 """Monthly-budget-enforced wrapper for the provider-neutral model gateway."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
-from typing import Callable, Protocol
+from typing import Protocol
 
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import (
