@@ -11,7 +11,7 @@ from clientops.model_gateway import DataClassification, ModelUsage
 _MONEY_QUANTUM = Decimal("0.00000001")
 
 
-def _money(value: Decimal | float | int) -> Decimal:
+def _money(value: Decimal | float) -> Decimal:
     try:
         result = Decimal(str(value)).quantize(_MONEY_QUANTUM)
     except (InvalidOperation, ValueError) as exc:
@@ -268,7 +268,7 @@ class PostgresModelBudgetStore:
                 (tenant, period_start),
             ).fetchone()
             if budget is None:
-                return Decimal("0")
+                return Decimal(0)
             expired = conn.execute(
                 """UPDATE model_budget_reservations
                    SET status='expired'
@@ -278,7 +278,7 @@ class PostgresModelBudgetStore:
                 (tenant, period_start),
             ).fetchall()
             expired_total = sum(
-                (row["reserved_cost_usd"] for row in expired), Decimal("0")
+                (row["reserved_cost_usd"] for row in expired), Decimal(0)
             )
             if expired_total:
                 conn.execute(
