@@ -37,7 +37,7 @@
 | Self-approval or replay | Unauthorized repeated side effect | Different requester/approver, payload digest, expiry, one-time consume, idempotency | Concurrent approval-consumption and fault-injection tests |
 | Outbox duplicate delivery | Duplicate external changes | SKIP LOCKED, lease owner, bounded attempts, dead-letter | Destination-side idempotency and uncertain-outcome reconciliation |
 | Prompt secret leakage | Credential or PII disclosure | Baseline redaction of email, bearer, AWS/GitHub tokens and private-key blocks; source URIs omitted | Full DLP, contextual PII, phone numbers and client-specific patterns |
-| Denial of wallet | Unbounded model spend | Model allowlist, context cap, per-request estimated/actual cost | Durable tenant/day/month budget ledger |
+| Denial of wallet | Unbounded model spend | Model allowlist, context cap, per-request estimated/actual cost, monthly PostgreSQL reservation ledger | API wiring, budget administration and alerting |
 | Connector SSRF or arbitrary destination | Internal network access | Outbox destination allowlist | Static adapter registry, egress firewall and URL validation |
 | Worker compromise | Unauthorized external writes | Separate worker scopes and leased outbox records | Workload identity, secret manager, network segmentation, rotation |
 | Supply-chain compromise | Code execution or data exfiltration | CI lint/tests and pinned major version ranges | SBOM, dependency audit, image signing and provenance |
