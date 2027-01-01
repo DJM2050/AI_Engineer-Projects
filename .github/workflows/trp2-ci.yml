@@ -45,11 +45,8 @@ jobs:
           cache-dependency-path: trp2/pyproject.toml
       - name: Install
         run: python -m pip install -e ".[dev,postgres,agent]"
-      - name: Lint and dispatcher import diagnostic
-        run: |
-          ruff check --fix src/clientops/outbox_dispatcher.py tests/test_outbox_dispatcher.py
-          git diff -- src/clientops/outbox_dispatcher.py tests/test_outbox_dispatcher.py
-          ruff check src tests
+      - name: Lint
+        run: ruff check src tests
       - name: Test
         run: pytest -q
       - name: Synthetic workflow demo smoke test
