@@ -37,11 +37,19 @@ def principal(scopes):
     return AuthenticatedPrincipal("worker-1", TENANT, frozenset(scopes))
 
 
+class FakePrincipalProvider:
+    def __init__(self, value):
+        self.value = value
+
+    def current_principal(self):
+        return self.value
+
+
 def test_worker_service_runs_bounded_dispatch_batch():
     expected = DispatchSummary(2, 1, 1, 0, 0)
     dispatcher = FakeDispatcher([expected])
     service = OutboxWorkerService(
-        object(), dispatcher, principal({"outbox:lease", "outbox:deliver"}),
+        object(), dispatcher, FakePrincipalProvider(principal({"outbox:lease", "outbox:deliver"})),
         worker_id="worker-1", batch_size=2, max_attempts=3,
     )
     assert service.run_once() == expected
@@ -51,11 +59,12 @@ def test_worker_service_runs_bounded_dispatch_batch():
 
 
 def test_worker_service_requires_both_worker_scopes():
+    service = OutboxWorkerService(
+        object(), FakeDispatcher([]), FakePrincipalProvider(principal({"outbox:lease"})),
+        worker_id="worker-1",
+    )
     with pytest.raises(PermissionError, match="required_scope_missing"):
-        OutboxWorkerService(
-            object(), FakeDispatcher([]), principal({"outbox:lease"}),
-            worker_id="worker-1",
-        )
+        service.run_once()
 
 
 @pytest.mark.parametrize(
@@ -72,7 +81,7 @@ def test_worker_service_rejects_invalid_runtime_configuration(kwargs):
     with pytest.raises(ValueError):
         OutboxWorkerService(
             object(), FakeDispatcher([]),
-            principal({"outbox:lease", "outbox:deliver"}),
+            FakePrincipalProvider(principal({"outbox:lease", "outbox:deliver"})),
             **kwargs,
         )
 
@@ -83,7 +92,7 @@ def test_worker_service_waits_when_idle_and_exits_on_stop_signal():
         DispatchSummary(0, 0, 0, 0, 0),
     ])
     service = OutboxWorkerService(
-        object(), dispatcher, principal({"outbox:lease", "outbox:deliver"}),
+        object(), dispatcher, FakePrincipalProvider(principal({"outbox:lease", "outbox:deliver"})),
         worker_id="worker-1", poll_interval=0.25,
     )
     stop = FakeStopSignal(stop_after_waits=2)
