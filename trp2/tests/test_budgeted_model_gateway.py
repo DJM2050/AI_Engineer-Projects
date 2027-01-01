@@ -14,7 +14,6 @@ from clientops.model_gateway import (
     ModelRoute,
 )
 
-
 TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 
