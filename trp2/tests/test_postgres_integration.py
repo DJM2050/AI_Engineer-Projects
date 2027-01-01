@@ -8,9 +8,11 @@ from uuid import uuid4
 import pytest
 
 from clientops.agent_runtime import ActionRuntime
+from clientops.connectors import MockCRM
 from clientops.identity import AuthenticatedPrincipal
 from clientops.model_gateway import DataClassification, ModelUsage
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
+from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_model_budget import PostgresModelBudgetStore
 from clientops.postgres_outbox import PostgresOutboxWorker
@@ -379,3 +381,50 @@ def test_postgres_monthly_budget_serializes_concurrent_reservations(tenants):
             (tenant_a, period),
         ).fetchone()[0]
     assert reserved == Decimal("0.00700000")
+
+
+
+def test_postgres_outbox_dispatcher_executes_approved_command_and_persists_receipt(tenants):
+    tenant_a, _ = tenants
+    policy = ToolPolicy((ToolDefinition("crm.account.upsert", "crm:write", "write"),))
+    runtime = ActionRuntime(policy)
+    requester = principal(
+        tenant_a, "requester",
+        {"crm:write", "actions:execute", "outbox:lease", "outbox:deliver"},
+    )
+    approver = principal(tenant_a, "approver", {"actions:approve"})
+    plan = runtime.prepare(
+        requester,
+        tool_name="crm.account.upsert",
+        payload={"account_ref": "SYNTH-DISPATCH-1", "fields": {"lifecycle": "onboarding"}},
+        idempotency_key=f"dispatch-{uuid4()}",
+        budget=ExecutionBudget(4, 3000),
+        estimated_tokens=100,
+    )
+    approvals = PostgresApprovalStore(RUNTIME_DSN, policy)
+    approvals.persist_plan(requester, plan)
+    approvals.approve(approver, approval_id=plan.approval_id, payload=plan.payload)
+    outbox_id = approvals.consume_to_outbox(
+        requester, approval_id=plan.approval_id, destination="crm",
+    )
+
+    crm = MockCRM()
+    worker = PostgresOutboxWorker(RUNTIME_DSN)
+    dispatcher = OutboxDispatcher(crm=crm)
+    result = dispatcher.dispatch_batch(
+        worker, requester, worker_id="integrated-dispatcher",
+    )
+
+    assert result.delivered == 1
+    assert result.retried == result.dead_lettered == result.lease_lost == 0
+    assert crm.accounts["SYNTH-DISPATCH-1"] == {"lifecycle": "onboarding"}
+    with psycopg.connect(RUNTIME_DSN) as conn:
+        conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant_a))
+        row = conn.execute(
+            """SELECT status, external_receipt FROM action_execution_outbox
+               WHERE tenant_id=%s AND outbox_id=%s""",
+            (tenant_a, outbox_id),
+        ).fetchone()
+    assert row[0] == "delivered"
+    assert row[1]["system"] == "mock_crm"
+    assert row[1]["external_id"] == "MOCK-00001"
