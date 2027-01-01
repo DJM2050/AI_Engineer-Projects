@@ -35,11 +35,12 @@
 | Model fabricates citations | False customer recommendations | Evidence ID allowlist and confidence gates | Larger labeled citation benchmark |
 | Model emits malicious tool arguments | Unauthorized CRM/support writes | Default-deny tool policy, strict recommendation schema, approval and scope recheck | Schema fuzzing and red-team testing |
 | Self-approval or replay | Unauthorized repeated side effect | Different requester/approver, payload digest, expiry, one-time consume, idempotency | Concurrent approval-consumption and fault-injection tests |
-| Outbox duplicate delivery | Duplicate external changes | SKIP LOCKED, lease owner, bounded attempts, dead-letter | Destination-side idempotency and uncertain-outcome reconciliation |
+| Outbox duplicate delivery | Duplicate external changes | SKIP LOCKED, lease owner, destination-aware leasing, bounded attempts, dead-letter and persisted minimal receipt | Destination-side durable idempotency and uncertain-outcome reconciliation |
 | Prompt secret leakage | Credential or PII disclosure | Baseline redaction of email, bearer, AWS/GitHub tokens and private-key blocks; source URIs omitted | Full DLP, contextual PII, phone numbers and client-specific patterns |
 | Denial of wallet | Unbounded model spend | Model allowlist, context cap, per-request estimated/actual cost, monthly PostgreSQL reservation ledger | API wiring, budget administration and alerting |
 | Connector SSRF or arbitrary destination | Internal network access | Outbox destination allowlist | Static adapter registry, egress firewall and URL validation |
-| Worker compromise | Unauthorized external writes | Separate worker scopes and leased outbox records | Workload identity, secret manager, network segmentation, rotation |
+| Worker compromise | Unauthorized external writes | Separate worker scopes, destination-filtered leasing and leased outbox records | Workload identity, secret manager, network segmentation, rotation |
+| Stale projection overwrite | Read model regresses behind event stream | Sequence-guarded tenant-scoped projection upsert | Incremental checkpoint consumer, lag monitoring and concurrent fault tests |
 | Supply-chain compromise | Code execution or data exfiltration | CI lint/tests and pinned major version ranges | SBOM, dependency audit, image signing and provenance |
 | Sensitive log exposure | PII/secret leakage | No prompt logging in model gateway | Central logging redaction and retention policy |
 
