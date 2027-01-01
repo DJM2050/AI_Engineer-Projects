@@ -71,9 +71,10 @@ tests exercise active subject membership and cross-tenant denial using the non-o
 A FastAPI request dependency is also implemented in `src/clientops/auth_dependencies.py`. It
 extracts Bearer credentials and `X-Tenant-ID`, returns only the verified principal to route code,
 and maps invalid credentials to 401, missing membership to 403, provider/JWKS outages to 503 and
-invalid tenant context to 400. The existing local SQLite demo routes are not yet wired to this
-dependency and remain an unauthenticated development reference. A protected production API still
-needs route-level dependency application, durable PostgreSQL service wiring, request identity
-propagation and integration with the principal provider port.
+invalid tenant context to 400. The separate `src/clientops/postgres_api.py` factory applies the dependency to tenant-scoped case
+creation and event-read routes backed by `PostgresEventStore`. The existing local SQLite demo
+routes remain an unauthenticated development reference. The protected factory still needs live
+PostgreSQL route integration tests, approval/action endpoints, production deployment configuration,
+request identity propagation and operational hardening.
 Before production, add provider-specific claim mapping, key-rotation/availability tests, rate
 limits, security logging without token contents, and an independent authentication review.
