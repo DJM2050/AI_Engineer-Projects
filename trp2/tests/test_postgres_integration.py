@@ -394,11 +394,14 @@ def test_postgres_monthly_budget_serializes_concurrent_reservations(tenants):
 
 def test_postgres_outbox_dispatcher_executes_approved_command_and_persists_receipt(tenants):
     tenant_a, _ = tenants
-    policy = ToolPolicy((ToolDefinition("crm.account.upsert", "crm:write", "write"),))
+    policy = ToolPolicy((
+        ToolDefinition("crm.account.upsert", "crm:write", "write"),
+        ToolDefinition("support.ticket.create", "support:write", "write"),
+    ))
     runtime = ActionRuntime(policy)
     requester = principal(
         tenant_a, "requester",
-        {"crm:write", "actions:execute", "outbox:lease", "outbox:deliver"},
+        {"crm:write", "support:write", "actions:execute", "outbox:lease", "outbox:deliver"},
     )
     approver = principal(tenant_a, "approver", {"actions:approve"})
     plan = runtime.prepare(
