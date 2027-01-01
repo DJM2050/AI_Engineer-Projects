@@ -73,6 +73,7 @@ flowchart LR
 - `src/clientops/orchestration.py` — evidence-first workflow coordinator with tenant validation, grounding checks and approval-gated action proposals; no LLM calls or external writes.
 - `src/clientops/langgraph_adapter.py` — optional LangGraph `StateGraph` adapter over the same evidence and policy boundaries; deterministic ports, no model inference.
 - `src/clientops/model_gateway.py` — provider-neutral model allowlist, tenant/scope checks, data classification, context and cost budgets.
+- `src/clientops/budgeted_model_gateway.py` — monthly budget reservation before inference, actual-usage settlement and ambiguous-outcome protection.
 - `src/clientops/model_recommender.py` — JSON-constrained model-backed recommender that returns typed output for downstream evidence and policy validation.
 - `src/clientops/redaction.py` — baseline email/secret redaction used before model prompts; not a full DLP system.
 - `src/clientops/chunking.py` — versioned overlapping document chunks with preserved source offsets and ACL metadata.
@@ -80,7 +81,7 @@ flowchart LR
 - `src/clientops/retrieval_eval.py` — offline precision@k, recall@k and MRR evaluation for frozen retrieval cases.
 - `src/clientops/extraction.py` — deterministic text extraction baseline and confidence-based escalation.
 - `src/clientops/api.py` — FastAPI endpoints for case creation, event history and approval.
-- `tests/` — deterministic tests for workflow, extraction, retrieval, API lifecycle, principal validation, mock connector idempotency, action policy and PostgreSQL integration.
+- `tests/` — deterministic tests for workflow, extraction, retrieval, API lifecycle, principal validation, mock connector idempotency, action policy, budgeted model invocation, worker lifecycle and PostgreSQL integration.
 - `src/clientops/account_health.py` — explainable B2B account-health scoring baseline (not a churn probability model).
 - `docs/B2B_PRODUCT_BRIEF.md` — personas, workflows, pilot boundaries and KPI definitions.
 - `docs/B2B_DATA_CONTRACTS.md` — canonical account/signal contracts and schema governance.
@@ -99,6 +100,7 @@ flowchart LR
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
 - `docs/MODEL_GATEWAY.md` — provider contract, model route policy, data classification and cost controls.
 - `docs/MODEL_COST_GOVERNANCE.md` — monthly reservation/settlement lifecycle and operational integration boundary.
+- `docs/MODEL_BUDGET_GOVERNANCE.md` — budget-enforced provider invocation, trace replay protection and uncertain billing reconciliation.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
 - `examples/evaluate_retrieval.py` and `data/retrieval_eval_cases.json` — frozen synthetic BM25 evaluation smoke test.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
