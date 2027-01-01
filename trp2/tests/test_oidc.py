@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 
 from clientops.oidc import OIDCAuthenticator, OIDCSettings
 
@@ -58,7 +58,7 @@ def authenticator(signing_keys):
 
 
 def issue_token(private_key, **overrides):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     claims = {
         "iss": ISSUER,
         "aud": AUDIENCE,
