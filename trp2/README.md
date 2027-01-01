@@ -102,8 +102,9 @@ flowchart LR
 - `migrations/postgresql/004_outbox_external_receipt.sql` — JSONB connector receipt persisted with outbox delivery.
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
-- `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM dispatch integration tests (enabled in CI).
-- `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, retry and uncertain-delivery tests.
+- `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM/support dispatch and CQRS projection integration tests (enabled in CI).
+- `tests/test_outbox_dispatcher.py` — dispatcher allowlist, payload integrity, destination-aware leasing, retry and uncertain-delivery tests.
+- `tests/test_postgres_projection.py` — projector scope and input validation tests.
 - `docs/OUTBOX_WORKER.md` — outbox leasing, at-least-once delivery semantics, retry and reconciliation controls.
 - `docs/CQRS_PROJECTIONS.md` — event replay, tenant-scoped read-model rebuilds and production projection-consumer requirements.
 - `docs/EVALUATION_PLAN.md` — benchmark protocol and reporting template.
