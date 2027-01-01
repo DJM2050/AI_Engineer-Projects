@@ -64,6 +64,18 @@ class ModelResult:
     usage: ModelUsage
 
 
+class ModelProviderRejected(RuntimeError):
+    """Provider confirmed the request was rejected before billable inference."""
+
+
+class ModelProviderOutcomeUnknown(RuntimeError):
+    """Provider outcome is ambiguous; retain the reservation for reconciliation."""
+
+
+class ModelProviderResponseError(RuntimeError):
+    """Provider returned a response with invalid or out-of-policy usage."""
+
+
 class ModelProvider(Protocol):
     def complete(
         self, model_name: str, prompt: str, max_output_tokens: int
@@ -95,12 +107,7 @@ class ModelGateway:
             ):
                 raise ValueError("invalid_model_route")
 
-    def invoke(
-        self, principal: AuthenticatedPrincipal, request: ModelRequest
-    ) -> ModelResult:
-        principal.require("model:invoke")
-        if principal.tenant_id != request.tenant_id or principal.subject != request.subject:
-            raise PermissionError("model_request_principal_mismatch")
+    def estimate_cost(self, request: ModelRequest) -> float:
         if not request.prompt.strip() or not request.trace_id.strip():
             raise ValueError("model_prompt_and_trace_required")
         if (
@@ -117,8 +124,7 @@ class ModelGateway:
             raise PermissionError("model_data_classification_not_permitted")
         if request.estimated_input_tokens + request.max_output_tokens > route.max_context_tokens:
             raise PermissionError("model_context_budget_exceeded")
-        provider = self._providers.get(route.provider_name)
-        if provider is None:
+        if self._providers.get(route.provider_name) is None:
             raise RuntimeError("model_provider_not_configured")
         estimated_cost = (
             request.estimated_input_tokens * route.input_cost_per_million
@@ -126,17 +132,37 @@ class ModelGateway:
         ) / 1_000_000
         if estimated_cost > request.max_cost_usd:
             raise PermissionError("estimated_model_cost_exceeds_budget")
+        return estimated_cost
 
-        response = provider.complete(
-            route.model_name, request.prompt, request.max_output_tokens
-        )
+    def invoke(
+        self, principal: AuthenticatedPrincipal, request: ModelRequest
+    ) -> ModelResult:
+        principal.require("model:invoke")
+        if principal.tenant_id != request.tenant_id or principal.subject != request.subject:
+            raise PermissionError("model_request_principal_mismatch")
+        self.estimate_cost(request)
+        route = self._routes[request.model_name]
+        provider = self._providers[route.provider_name]
+        try:
+            response = provider.complete(
+                route.model_name, request.prompt, request.max_output_tokens
+            )
+        except ModelProviderRejected:
+            raise
+        except ModelProviderOutcomeUnknown:
+            raise
+        except Exception as exc:
+            raise ModelProviderOutcomeUnknown("model_provider_outcome_unknown") from exc
+        if not isinstance(response, ModelResponse):
+            raise ModelProviderResponseError("provider_returned_invalid_response")
         if response.input_tokens < 0 or response.output_tokens < 0:
-            raise RuntimeError("provider_returned_invalid_token_usage")
+            raise ModelProviderResponseError("provider_returned_invalid_token_usage")
         if (
             response.input_tokens + response.output_tokens > route.max_context_tokens
             or response.output_tokens > request.max_output_tokens
         ):
-            raise RuntimeError("provider_usage_exceeded_model_limits")
+            raise ModelProviderResponseError("provider_usage_exceeded_model_limits")
+
         actual_cost = (
             response.input_tokens * route.input_cost_per_million
             + response.output_tokens * route.output_cost_per_million
