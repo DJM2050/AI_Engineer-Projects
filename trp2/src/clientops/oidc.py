@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from clientops.identity import AuthenticatedPrincipal
@@ -30,9 +31,13 @@ class OIDCSettings:
     def __post_init__(self) -> None:
         if not all(value.strip() for value in (self.issuer, self.audience, self.jwks_url)):
             raise ValueError("oidc_issuer_audience_and_jwks_url_required")
-        if not self.algorithms or any(
-            not algorithm.startswith(("RS", "PS", "ES")) for algorithm in self.algorithms
-        ):
+        if urlsplit(self.issuer).scheme != "https" or urlsplit(self.jwks_url).scheme != "https":
+            raise ValueError("oidc_issuer_and_jwks_must_use_https")
+        supported_algorithms = {
+            "RS256", "RS384", "RS512", "PS256", "PS384", "PS512",
+            "ES256", "ES384", "ES512",
+        }
+        if not self.algorithms or not set(self.algorithms).issubset(supported_algorithms):
             raise ValueError("oidc_asymmetric_algorithm_allowlist_required")
         if self.leeway_seconds < 0 or self.leeway_seconds > 300:
             raise ValueError("oidc_leeway_out_of_range")
@@ -76,6 +81,8 @@ class OIDCAuthenticator:
     def authenticate(self, token: str, *, requested_tenant_id: str) -> AuthenticatedPrincipal:
         if not isinstance(token, str) or not token.strip():
             raise PermissionError("bearer_token_required")
+        if len(token) > 16_384:
+            raise PermissionError("bearer_token_invalid_length")
         tenant_id = self._tenant(requested_tenant_id)
         try:
             signing_key = self.signing_key_resolver.get_signing_key_from_jwt(token).key
@@ -113,7 +120,7 @@ class OIDCAuthenticator:
             raise PermissionError("invalid_oidc_scope_claim")
 
         self.membership_resolver.require_membership(subject, tenant_id)
-        return AuthenticatedPrincipal(subject, tenant_id, scopes)
+        return AuthenticatedPrincipal(subject.strip(), tenant_id, scopes)
 
 
 class PostgresMembershipResolver:
