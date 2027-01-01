@@ -18,9 +18,9 @@ from clientops.model_gateway import DataClassification, ModelUsage
 from clientops.oidc import OIDCAuthenticator, OIDCSettings, PostgresMembershipResolver
 from clientops.outbox_dispatcher import OutboxDispatcher
 from clientops.policy import ExecutionBudget, ToolDefinition, ToolPolicy
+from clientops.postgres_api import create_postgres_app
 from clientops.postgres_approvals import PostgresApprovalStore
 from clientops.postgres_model_budget import PostgresModelBudgetStore
-from clientops.postgres_api import create_postgres_app
 from clientops.postgres_outbox import PostgresOutboxWorker
 from clientops.postgres_projection import PostgresCaseProjector
 from clientops.postgres_store import PostgresEventStore
