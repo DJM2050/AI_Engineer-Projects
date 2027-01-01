@@ -53,8 +53,8 @@ policy uses the transaction-local verified subject set by the resolver.
 ## Token validation
 
 The verifier requires `exp`, `iat`, `sub`, `iss` and `aud`; checks signature, issuer, audience,
-expiry and not-before when present; rejects oversized tokens; and limits clock leeway to at most
-five minutes. The scope claim defaults to `scope` (space-delimited string) and can be configured
+expiry and not-before when present; enforces the authorized-party claim when a token has multiple
+audiences; rejects oversized tokens; and limits clock leeway to at most five minutes. The scope claim defaults to `scope` (space-delimited string) and can be configured
 for providers that use a list-valued claim such as `scp`.
 
 JWKS key retrieval uses PyJWT's `PyJWKClient` with a 300-second JWKS-set cache and without a
