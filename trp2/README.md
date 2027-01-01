@@ -100,13 +100,13 @@ flowchart LR
 - `docs/LANGGRAPH_ADAPTER.md` — optional graph setup, security boundaries and current limitations.
 - `docs/MODEL_GATEWAY.md` — provider contract, model route policy, data classification and cost controls.
 - `docs/MODEL_COST_GOVERNANCE.md` — monthly reservation/settlement lifecycle and operational integration boundary.
-- `docs/MODEL_BUDGET_GOVERNANCE.md` — budget-enforced provider invocation, trace replay protection and uncertain billing reconciliation.
+- `docs/MODEL_BUDGET_GOVERNANCE.md` — budget-enforced provider invocation, trace replay protection, in-flight reservation protection and uncertain billing reconciliation.
 - `examples/run_agent_demo.py` — runnable synthetic evidence → approval → mock CRM workflow.
 - `examples/evaluate_retrieval.py` and `data/retrieval_eval_cases.json` — frozen synthetic BM25 evaluation smoke test.
 - `docs/RUN_AGENT_DEMO.md` — setup, execution and expected demo boundaries.
 - `migrations/postgresql/002_action_approvals.sql` — durable approval ledger and execution outbox with RLS and guarded state transitions.
 - `migrations/postgresql/003_model_cost_governance.sql` — tenant monthly model budgets, reservations and append-only usage events.
-- `migrations/postgresql/004_outbox_external_receipt.sql` — JSONB connector receipt persisted with outbox delivery.
+- `migrations/postgresql/004_outbox_external_receipt.sql` — JSONB connector receipt persisted with outbox delivery.\n- `migrations/postgresql/005_model_budget_inflight.sql` — explicit pre-inference versus in-flight reservation states to prevent unsafe expiry of uncertain provider outcomes.
 - `docs/DURABLE_APPROVAL_LEDGER.md` — durable approval model and atomic outbox handoff.
 - `docs/POSTGRES_APPROVAL_ADAPTER.md` — PostgreSQL adapter contract, runtime requirements and validation status.
 - `tests/test_postgres_integration.py` — PostgreSQL 16 approval/outbox lifecycle, tenant isolation and approved-command-to-mock-CRM/support dispatch and CQRS projection integration tests (enabled in CI).
