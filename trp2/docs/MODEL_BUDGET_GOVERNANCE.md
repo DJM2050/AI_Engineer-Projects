@@ -9,8 +9,9 @@
    cost preflight checks before touching the provider.
 2. Derive the current UTC month on the server and reserve the estimated cost against the tenant's
    admin-provisioned monthly limit.
-3. Invoke the configured provider only after reservation succeeds.
-4. Settle the reservation using provider-reported token usage and calculated actual cost. The
+3. Transition the reservation from `pending` to `in_flight` immediately before crossing the provider boundary.
+4. Invoke the configured provider only after the in-flight transition succeeds.
+5. Settle the reservation using provider-reported token usage and calculated actual cost. The
    append-only usage event records classification, model/provider, token counts and any budget
    overrun.
 
@@ -25,8 +26,9 @@ twice while the first provider outcome is unresolved. Settled, released or expir
 be reused.
 
 Provider adapters may raise `ModelProviderRejected` only when they can confirm that the request
-was rejected before billable inference; that path releases the reservation. Timeouts, connection
-losses, malformed usage and other ambiguous outcomes leave the reservation pending. Settlement
+was rejected before billable inference; that path releases the in-flight reservation with an
+explicit non-billable confirmation. Timeouts, connection losses, malformed usage and other
+ambiguous outcomes leave the reservation in the durable `in_flight` state. Settlement
 failures also leave it pending. These cases remain pending until a budget administrator uses `reconcile_pending` to settle verified
 provider usage or release a reservation after confirming no billable inference occurred. Do not
 automatically release an uncertain provider charge.
