@@ -192,3 +192,17 @@ def test_dispatcher_requires_at_least_one_connector():
         OutboxDispatcher().dispatch_batch(
             FakeWorker([]), principal(), worker_id="unconfigured-worker",
         )
+
+
+def test_unsupported_support_priority_is_dead_lettered_before_connector_call():
+    item = command(
+        "support", "support.ticket.create",
+        {"case_ref": "CASE-UNSAFE", "summary": "Issue", "priority": "critical"},
+    )
+    support = MockSupport()
+    worker = FakeWorker([item], failure_status="dead_letter")
+    result = OutboxDispatcher(support=support).dispatch_batch(
+        worker, principal(), worker_id="support-worker",
+    )
+    assert result.dead_lettered == 1
+    assert support.tickets == {}
