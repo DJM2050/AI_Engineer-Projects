@@ -432,7 +432,7 @@ def test_postgres_outbox_dispatcher_executes_approved_command_and_persists_recei
         ).fetchone()
     assert row[0] == "delivered"
     assert row[1]["system"] == "mock_crm"
-    assert row[1]["external_id"] == "MOCK-00001"
+    assert row[1]["external_id"] == "SYNTH-DISPATCH-1"
 
 
 
