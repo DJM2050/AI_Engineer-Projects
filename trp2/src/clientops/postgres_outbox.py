@@ -127,19 +127,21 @@ class PostgresOutboxWorker:
         *,
         worker_id: str,
         outbox_id: str,
+        receipt: dict[str, Any] | None = None,
     ) -> bool:
         principal.require("outbox:deliver")
         tenant = self._tenant(principal.tenant_id)
         with self._connect() as conn, conn.transaction():
             conn.execute("SELECT set_config(%s, %s, true)", ("app.tenant_id", tenant))
+            receipt_json = json.dumps(receipt, sort_keys=True) if receipt is not None else None
             row = conn.execute(
                 """UPDATE action_execution_outbox
-                   SET status='delivered', delivered_at=now(),
+                   SET status='delivered', delivered_at=now(), external_receipt=%s::jsonb,
                        leased_by=NULL, lease_expires_at=NULL, last_error=NULL
                    WHERE tenant_id=%s AND outbox_id=%s
                      AND status='leased' AND leased_by=%s AND lease_expires_at > now()
                    RETURNING outbox_id""",
-                (tenant, outbox_id, worker_id),
+                (receipt_json, tenant, outbox_id, worker_id),
             ).fetchone()
         return row is not None
 
