@@ -783,3 +783,53 @@ def test_protected_postgres_api_runs_durable_action_approval_and_outbox_flow(ten
         headers={"Authorization": f"Bearer {requester_token}", "X-Tenant-ID": tenant_b},
     )
     assert cross_tenant.status_code == 403
+
+
+
+def test_postgres_approval_expiry_transitions_pending_and_approved_states(tenants):
+    tenant_a, _ = tenants
+    policy = ToolPolicy((
+        ToolDefinition("crm.account.upsert", "crm:write", "write"),
+    ))
+    runtime = ActionRuntime(policy, approval_ttl=timedelta(milliseconds=250))
+    requester = principal(
+        tenant_a, "expiry-requester",
+        {"crm:write", "actions:execute", "actions:read"},
+    )
+    approver = principal(tenant_a, "expiry-approver", {"actions:approve", "actions:read"})
+    store = PostgresApprovalStore(RUNTIME_DSN, policy)
+
+    def prepare(account_ref):
+        return runtime.prepare(
+            requester,
+            tool_name="crm.account.upsert",
+            payload={"account_ref": account_ref, "status": "ready"},
+            idempotency_key=f"expiry-{uuid4()}",
+            budget=ExecutionBudget(2, 1000),
+            estimated_tokens=50,
+        )
+
+    pending_plan = prepare("SYNTH-EXPIRED-PENDING")
+    pending_id = store.persist_plan(requester, pending_plan)
+    time.sleep(0.35)
+    pending_status = store.get_status(requester, approval_id=pending_id)
+    assert pending_status["status"] == "expired"
+    with pytest.raises(PermissionError, match="not_approvable"):
+        store.approve(approver, approval_id=pending_id, payload=pending_plan.payload)
+
+    approval_plan = prepare("SYNTH-EXPIRED-APPROVAL")
+    approval_id = store.persist_plan(requester, approval_plan)
+    time.sleep(0.35)
+    with pytest.raises(PermissionError, match="not_approvable"):
+        store.approve(approver, approval_id=approval_id, payload=approval_plan.payload)
+    assert store.get_status(requester, approval_id=approval_id)["status"] == "expired"
+
+    consumed_plan = prepare("SYNTH-EXPIRED-CONSUME")
+    consumed_id = store.persist_plan(requester, consumed_plan)
+    store.approve(approver, approval_id=consumed_id, payload=consumed_plan.payload)
+    time.sleep(0.35)
+    with pytest.raises(PermissionError, match="not_approved_expired_or_consumed"):
+        store.consume_to_outbox(
+            requester, approval_id=consumed_id, destination="crm",
+        )
+    assert store.get_status(requester, approval_id=consumed_id)["status"] == "expired"
